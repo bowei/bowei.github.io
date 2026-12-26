@@ -226,6 +226,69 @@
     text-decoration: line-through;
   }
 
+  .hand-audio-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .hand-audio-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    padding: 4px 7px;
+    font-size: 11.5px;
+    font-weight: 500;
+    font-family: var(--sans);
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  .seg-btn:hover {
+    color: var(--text);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .seg-btn.active[data-level="normal"] {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  .seg-btn.active[data-level="mute"] {
+    background: #fee2e2;
+    color: #b91c1c;
+    font-weight: 600;
+  }
+
+  .seg-btn.active[data-hand="rh"][data-level="accent"] {
+    background: var(--rh);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .seg-btn.active[data-hand="lh"][data-level="accent"] {
+    background: var(--lh);
+    color: #fff;
+    font-weight: 600;
+  }
+
   .swap-btn {
     height: 36px;
     padding: 0 10px;
@@ -755,12 +818,18 @@
       </div>
       <div class="audio-toggles">
         <button id="loop-btn" class="btn btn-sm btn-toggle active" title="Loop cycle">Loop</button>
-        <button id="mute-rh-btn" class="btn btn-sm btn-toggle active" title="Toggle Right Hand audio">
-          <span class="dot dot-rh"></span> RH
-        </button>
-        <button id="mute-lh-btn" class="btn btn-sm btn-toggle active" title="Toggle Left Hand audio">
-          <span class="dot dot-lh"></span> LH
-        </button>
+        <div class="hand-audio-group" role="group" aria-label="Right Hand sound level">
+          <span class="hand-audio-label"><span class="dot dot-rh"></span> RH</span>
+          <button type="button" class="seg-btn" data-hand="rh" data-level="mute" title="Mute Right Hand">Mute</button>
+          <button type="button" class="seg-btn active" data-hand="rh" data-level="normal" title="Normal Right Hand volume">On</button>
+          <button type="button" class="seg-btn" data-hand="rh" data-level="accent" title="Accent (louder) Right Hand">Accent</button>
+        </div>
+        <div class="hand-audio-group" role="group" aria-label="Left Hand sound level">
+          <span class="hand-audio-label"><span class="dot dot-lh"></span> LH</span>
+          <button type="button" class="seg-btn" data-hand="lh" data-level="mute" title="Mute Left Hand">Mute</button>
+          <button type="button" class="seg-btn active" data-hand="lh" data-level="normal" title="Normal Left Hand volume">On</button>
+          <button type="button" class="seg-btn" data-hand="lh" data-level="accent" title="Accent (louder) Left Hand">Accent</button>
+        </div>
       </div>
     </div>
   </section>
@@ -852,8 +921,8 @@
     threshPct: 30,       // % of faster hand's interval
     cycleSec: 2.4,
     loop: true,
-    rhAudio: true,
-    lhAudio: true,
+    rhLevel: 'normal',   // 'mute' | 'normal' | 'accent'
+    lhLevel: 'normal',   // 'mute' | 'normal' | 'accent'
     activeTab: 'seq',    // 'seq' | 'anchor'
     anchorHand: 'auto',  // 'auto' | 'lh' | 'rh'
     inspectedIdx: null,
@@ -872,8 +941,7 @@
   const cycleSlider = document.getElementById('cycle-slider');
   const tempoReadout = document.getElementById('tempo-readout');
   const loopBtn = document.getElementById('loop-btn');
-  const muteRhBtn = document.getElementById('mute-rh-btn');
-  const muteLhBtn = document.getElementById('mute-lh-btn');
+  const handLevelBtns = document.querySelectorAll('.seg-btn[data-hand]');
   const statsStrip = document.getElementById('stats-strip');
   const timelineSvg = document.getElementById('timeline-svg');
   const inspectorBar = document.getElementById('inspector-bar');
@@ -1481,7 +1549,7 @@
     return Math.max(0, audioCtx.currentTime - latency);
   }
 
-  function triggerTone(time, freq, gainPeak, duration) {
+  function triggerTone(time, freq, gainPeak, duration, harmonicMix = 0.18) {
     const osc1 = audioCtx.createOscillator();
     const osc2 = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -1492,7 +1560,7 @@
     osc2.frequency.setValueAtTime(freq * 2, time);
 
     const g2 = audioCtx.createGain();
-    g2.gain.setValueAtTime(0.18, time);
+    g2.gain.setValueAtTime(harmonicMix, time);
 
     osc1.connect(gain);
     osc2.connect(g2);
@@ -1511,11 +1579,17 @@
 
   function scheduleEventAudio(ev, time) {
     const isDownbeat = ev.tick === 0;
-    if (ev.rhIndex !== null && state.rhAudio) {
-      triggerTone(time, isDownbeat ? 659.25 : 587.33, isDownbeat ? 0.24 : 0.17, 0.16);
+    if (ev.rhIndex !== null && state.rhLevel !== 'mute') {
+      const accented = state.rhLevel === 'accent';
+      const baseGain = isDownbeat ? 0.21 : 0.15;
+      const gainPeak = accented ? Math.min(0.44, baseGain * 2.15) : baseGain;
+      triggerTone(time, isDownbeat ? 659.25 : 587.33, gainPeak, accented ? 0.20 : 0.16, accented ? 0.28 : 0.18);
     }
-    if (ev.lhIndex !== null && state.lhAudio) {
-      triggerTone(time, isDownbeat ? 220.00 : 196.00, isDownbeat ? 0.28 : 0.21, 0.22);
+    if (ev.lhIndex !== null && state.lhLevel !== 'mute') {
+      const accented = state.lhLevel === 'accent';
+      const baseGain = isDownbeat ? 0.24 : 0.18;
+      const gainPeak = accented ? Math.min(0.46, baseGain * 2.05) : baseGain;
+      triggerTone(time, isDownbeat ? 220.00 : 196.00, gainPeak, accented ? 0.26 : 0.22, accented ? 0.28 : 0.18);
     }
   }
 
@@ -1712,16 +1786,17 @@
     loopBtn.classList.toggle('active', state.loop);
   });
 
-  muteRhBtn.addEventListener('click', () => {
-    state.rhAudio = !state.rhAudio;
-    muteRhBtn.classList.toggle('active', state.rhAudio);
-    muteRhBtn.classList.toggle('muted', !state.rhAudio);
-  });
+  handLevelBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const hand = btn.dataset.hand;
+      const level = btn.dataset.level;
+      if (hand === 'rh') state.rhLevel = level;
+      else state.lhLevel = level;
 
-  muteLhBtn.addEventListener('click', () => {
-    state.lhAudio = !state.lhAudio;
-    muteLhBtn.classList.toggle('active', state.lhAudio);
-    muteLhBtn.classList.toggle('muted', !state.lhAudio);
+      document.querySelectorAll(`.seg-btn[data-hand="${hand}"]`).forEach((b) => {
+        b.classList.toggle('active', b.dataset.level === level);
+      });
+    });
   });
 
   tabSeq.addEventListener('click', () => {
