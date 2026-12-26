@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Fretboard Chord &amp; Arpeggio Finder</title>
+<style>
+  :root {
+    --bg: #f9f9f8;
+    --surface: #ffffff;
+    --surface-subtle: #f4f4f2;
+    --border: #e5e5e3;
+    --border-strong: #d4d4d0;
+    --text: #1a1a1a;
+    --text-muted: #666662;
+    --text-faint: #999994;
+
+    /* Interval role colors */
+    --c-root: #dc2626;
+    --c-third: #2563eb;
+    --c-fifth: #0d9488;
+    --c-seventh: #7c3aed;
+    --c-ninth: #d97706;
+    --c-eleventh: #db2777;
+    --c-thirteenth: #059669;
+
+    /* Transition colors */
+    --t-a: #2563eb;
+    --t-b: #ea580c;
+    --t-common: #059669;
+
+    /* Path accent */
+    --path-stroke: #111827;
+    --play-ring: #f59e0b;
+
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 32px 20px 64px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: 13px;
+    color: var(--text-muted);
+    text-decoration: none;
+    margin-bottom: 8px;
+  }
+
+  .back-link:hover {
+    color: var(--text);
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 650;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+    color: #111;
+  }
+
+  .subtitle {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  /* Segmented mode tabs */
+  .mode-tabs {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .mode-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 550;
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+
+  .mode-tab:hover {
+    color: var(--text);
+  }
+
+  .mode-tab.active {
+    background: var(--surface);
+    color: #111;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  /* Controls layout */
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .control-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  select, input[type="number"] {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 6px 10px;
+    height: 34px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  select:focus, input[type="number"]:focus {
+    border-color: #111;
+  }
+
+  /* Pill / chip buttons */
+  .btn-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .chip {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    user-select: none;
+  }
+
+  .chip:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .chip.active {
+    background: #1a1a1a;
+    color: #fff;
+    border-color: #1a1a1a;
+  }
+
+  .chip.root-btn {
+    min-width: 34px;
+    justify-content: center;
+    padding: 5px 7px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .btn {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 6px 12px;
+    height: 34px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.12s;
+  }
+
+  .btn:hover {
+    background: var(--surface-subtle);
+    border-color: #bbb;
+  }
+
+  .btn-primary {
+    background: #1a1a1a;
+    color: #fff;
+    border-color: #1a1a1a;
+  }
+
+  .btn-primary:hover {
+    background: #333;
+    border-color: #333;
+  }
+
+  .btn-primary.playing {
+    background: #dc2626;
+    border-color: #dc2626;
+  }
+
+  /* Chord summary banner */
+  .chord-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .chord-title-display {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #111;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .chord-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid transparent;
+  }
+
+  .chord-badge.chord-a {
+    background: #eff6ff;
+    color: var(--t-a);
+    border-color: #bfdbfe;
+  }
+
+  .chord-badge.chord-b {
+    background: #fff7ed;
+    color: var(--t-b);
+    border-color: #fed7aa;
+  }
+
+  .chord-badge.chord-common {
+    background: #ecfdf5;
+    color: var(--t-common);
+    border-color: #a7f3d0;
+  }
+
+  .spell-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  /* Interactive Legend / Dimming chips */
+  .degree-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12.5px;
+    font-weight: 550;
+    cursor: pointer;
+    transition: all 0.14s;
+    user-select: none;
+  }
+
+  .degree-chip:hover {
+    border-color: #aaa;
+  }
+
+  .degree-chip .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .degree-chip .note-tag {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .degree-chip.dimmed {
+    opacity: 0.45;
+    background: var(--surface-subtle);
+    border-style: dashed;
+  }
+
+  .degree-chip.dimmed .deg-name {
+    text-decoration: line-through;
+  }
+
+  /* Options strip */
+  .toolbar-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 820px) {
+    .toolbar-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .sub-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+
+  .sub-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .helper-text {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Fretboard container */
+  .fretboard-card {
+    padding: 16px 18px 14px;
+  }
+
+  .fretboard-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .fretboard-scroll {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  svg#fretboard {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .note-node {
+    cursor: pointer;
+    transition: opacity 0.16s ease;
+  }
+
+  .note-node:hover .note-circle {
+    filter: brightness(1.08);
+    stroke-width: 2.5;
+  }
+
+  .fretboard-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .hover-readout {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    min-height: 18px;
+  }
+
+  /* Transition pickers */
+  .transition-pickers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .chord-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+  }
+
+  .chord-box.box-a {
+    border-left: 3px solid var(--t-a);
+  }
+
+  .chord-box.box-b {
+    border-left: 3px solid var(--t-b);
+  }
+
+  .arrow-sep {
+    font-size: 18px;
+    color: var(--text-muted);
+    padding-bottom: 8px;
+    font-weight: 600;
+  }
+
+  /* Analysis / bottom panels */
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .vl-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .vl-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    font-size: 13px;
+  }
+
+  .vl-tag {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .vl-tag.common { background: #dcfce7; color: #166534; }
+  .vl-tag.half { background: #fef3c7; color: #92400e; }
+  .vl-tag.whole { background: #e0e7ff; color: #3730a3; }
+
+  .path-seq {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .path-step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  .path-step-pill:hover {
+    border-color: #999;
+  }
+
+  .path-step-pill.active-step {
+    background: #fef3c7;
+    border-color: #f59e0b;
+  }
+
+  .checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .range-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  input[type="range"] {
+    accent-color: #1a1a1a;
+    cursor: pointer;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 10px;
+    align-items: center;
+  }
+
+  .preset-label {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-right: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <a class="back-link" href="index.html">&larr; Bowei's Tools</a>
+      <h1>Guitar Fretboard Chord &amp; Arpeggio Finder</h1>
+      <p class="subtitle">Visualize chord tones, dim less important degrees, trace voice-leading transitions, and map diagonal fretboard paths.</p>
+    </div>
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" data-mode="single" role="tab" aria-selected="true">Single Chord</button>
+      <button class="mode-tab" data-mode="transition" role="tab" aria-selected="false">Chord Transition (A &rarr; B)</button>
+    </div>
+  </header>
+
+  <!-- CHORD SELECTION CARD -->
+  <section class="card">
+    <!-- Single Chord Panel -->
+    <div id="single-controls">
+      <div class="controls-row">
+        <div class="control-group">
+          <span class="control-label">Root Note</span>
+          <div class="btn-group" id="root-buttons"></div>
+        </div>
+        <div class="control-group">
+          <span class="control-label">Chord / Arpeggio Quality</span>
+          <select id="quality-select"></select>
+        </div>
+      </div>
+
+      <div class="chord-banner">
+        <div class="chord-title-display">
+          <span id="single-chord-name">Cmaj7</span>
+          <div class="spell-list" id="single-degree-legend"></div>
+        </div>
+        <span class="helper-text">Click any degree pill to dim/restore it on the fretboard</span>
+      </div>
+    </div>
+
+    <!-- Transition Panel -->
+    <div id="transition-controls" class="hidden">
+      <div class="transition-pickers">
+        <div class="chord-box box-a">
+          <div class="control-group">
+            <span class="control-label" style="color: var(--t-a);">Chord A (From)</span>
+            <div style="display:flex; gap:6px;">
+              <select id="root-a-select"></select>
+              <select id="quality-a-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <span class="arrow-sep">&rarr;</span>
+
+        <div class="chord-box box-b">
+          <div class="control-group">
+            <span class="control-label" style="color: var(--t-b);">Chord B (To)</span>
+            <div style="display:flex; gap:6px;">
+              <select id="root-b-select"></select>
+              <select id="quality-b-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn" id="swap-chords-btn" title="Swap Chord A and Chord B">&#8644; Swap</button>
+
+        <div class="control-group">
+          <span class="control-label">Voice-Leading Arrows</span>
+          <select id="vl-arrow-mode">
+            <option value="all">Half &amp; Whole Steps (&le;2 frets)</option>
+            <option value="half">Half-Steps Only (1 fret)</option>
+            <option value="guide">Guide Tones Only (3rd &amp; 7th)</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Coloring</span>
+          <select id="transition-color-mode">
+            <option value="chord">By Chord (A / B / Common)</option>
+            <option value="interval">By Interval Role</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="preset-row" id="progression-presets">
+        <span class="preset-label">Presets:</span>
+      </div>
+
+      <div class="chord-banner">
+        <div class="chord-title-display" id="transition-summary-badges"></div>
+        <div class="spell-list" id="transition-degree-legend"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TONE IMPORTANCE + DIAGONAL PATH TOOLBAR -->
+  <div class="toolbar-grid">
+    <!-- Tone Importance / Dimming -->
+    <section class="sub-card">
+      <div class="sub-card-head">
+        <h2 class="card-title">Tone Importance (Dimming)</h2>
+        <span class="helper-text">De-emphasize less defining tones</span>
+      </div>
+      <div class="btn-group" id="importance-presets">
+        <button class="chip active" data-preset="all">All Full</button>
+        <button class="chip" data-preset="dim5">Dim 5th</button>
+        <button class="chip" data-preset="shell">Shell (R·3·7)</button>
+        <button class="chip" data-preset="guide">Guide Tones (3·7)</button>
+        <button class="chip" data-preset="rootless">Rootless</button>
+      </div>
+      <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div class="range-wrap">
+          <span>Dim opacity:</span>
+          <input type="range" id="dim-opacity" min="8" max="55" value="22" style="width:90px;">
+          <span id="dim-opacity-val" style="font-family:var(--mono); min-width:30px;">22%</span>
+        </div>
+        <label class="checkbox-label">
+          <input type="checkbox" id="keep-altered-5" checked>
+          Keep altered 5th (b5/#5) bright
+        </label>
+      </div>
+    </section>
+
+    <!-- Diagonal Across-Frets Path -->
+    <section class="sub-card">
+      <div class="sub-card-head">
+        <h2 class="card-title">Across-Fret Diagonal Path</h2>
+        <span class="helper-text" id="path-hint">Trace arpeggios across strings</span>
+      </div>
+      <div class="btn-group" id="path-mode-btns">
+        <button class="chip active" data-path="off">Off</button>
+        <button class="chip" data-path="diag-up">Diagonal Up-Neck &#8599;</button>
+        <button class="chip" data-path="diag-down">Diagonal Down-Neck &#8598;</button>
+        <button class="chip" data-path="desc-down">Descending &#8601;</button>
+        <button class="chip" data-path="box">Vertical Box &#8597;</button>
+      </div>
+      <div id="path-subcontrols" style="margin-top:10px; display:flex; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div class="range-wrap">
+          <span>Start fret:</span>
+          <input type="range" id="path-start-fret" min="0" max="12" value="3" style="width:90px;">
+          <span id="path-start-val" style="font-family:var(--mono); min-width:22px;">3</span>
+        </div>
+        <label class="checkbox-label">
+          <input type="checkbox" id="dim-outside-path" checked>
+          Dim non-path notes
+        </label>
+        <button class="chip" id="reset-anchor-btn" style="padding:3px 8px; font-size:11.5px;">Auto Start</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- FRETBOARD CARD -->
+  <section class="card fretboard-card">
+    <div class="fretboard-topbar">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+        <div class="btn-group" id="label-mode-btns" title="Note label style">
+          <button class="chip active" data-label="interval">Intervals</button>
+          <button class="chip" data-label="note">Notes</button>
+          <button class="chip" data-label="both">Both</button>
+        </div>
+
+        <select id="accidental-select" title="Accidental spelling">
+          <option value="auto">Spelling: Auto</option>
+          <option value="flat">Flats (b)</option>
+          <option value="sharp">Sharps (#)</option>
+        </select>
+
+        <select id="fret-count-select" title="Number of frets">
+          <option value="15" selected>Frets 0–15</option>
+          <option value="17">Frets 0–17</option>
+          <option value="22">Frets 0–22</option>
+        </select>
+
+        <select id="tuning-select" title="Guitar tuning">
+          <option value="standard" selected>Standard (E A D G B e)</option>
+          <option value="dropd">Drop D (D A D G B e)</option>
+          <option value="eb">Eb Standard (Eb Ab Db Gb Bb eb)</option>
+          <option value="dadgad">DADGAD</option>
+          <option value="openg">Open G (D G D G B D)</option>
+        </select>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div class="range-wrap">
+          <span>BPM:</span>
+          <input type="range" id="bpm-slider" min="60" max="180" value="108" style="width:72px;">
+          <span id="bpm-val" style="font-family:var(--mono); min-width:26px;">108</span>
+        </div>
+        <button class="btn btn-primary" id="play-btn">&#9654; Play</button>
+      </div>
+    </div>
+
+    <div class="fretboard-scroll">
+      <svg id="fretboard" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div class="fretboard-footer">
+      <div class="hover-readout" id="hover-readout">Click any note to hear it &middot; Shift+Click a chord tone to anchor the diagonal path</div>
+      <div id="legend-summary"></div>
+    </div>
+  </section>
+
+  <!-- ANALYSIS / DETAILS CARD -->
+  <section class="card" id="analysis-card">
+    <div id="single-analysis" class="analysis-grid">
+      <div>
+        <div class="card-header" style="margin-bottom:8px;">
+          <h3 class="card-title">Chord Tones &amp; Roles</h3>
+        </div>
+        <ul class="vl-list" id="chord-tones-list"></ul>
+      </div>
+      <div id="path-details-col">
+        <div class="card-header" style="margin-bottom:8px;">
+          <h3 class="card-title" id="path-details-title">Diagonal Path Sequence</h3>
+          <span class="helper-text" id="path-span-info"></span>
+        </div>
+        <div id="path-sequence-box" class="path-seq"></div>
+      </div>
+    </div>
+
+    <div id="transition-analysis" class="hidden">
+      <div class="analysis-grid">
+        <div>
+          <div class="card-header" style="margin-bottom:8px;">
+            <h3 class="card-title">Common Tones (Anchor Notes)</h3>
+          </div>
+          <ul class="vl-list" id="vl-common-list"></ul>
+        </div>
+        <div>
+          <div class="card-header" style="margin-bottom:8px;">
+            <h3 class="card-title">Half-Step Resolutions (&plusmn;1 Fret)</h3>
+          </div>
+          <ul class="vl-list" id="vl-half-list"></ul>
+        </div>
+        <div>
+          <div class="card-header" style="margin-bottom:8px;">
+            <h3 class="card-title">Whole-Step Moves (&plusmn;2 Frets)</h3>
+          </div>
+          <ul class="vl-list" id="vl-whole-list"></ul>
+        </div>
+      </div>
+      <div id="transition-path-section" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <div class="card-header" style="margin-bottom:8px;">
+          <h3 class="card-title">Transition Diagonal Path (Up Chord A &rarr; Down Chord B)</h3>
+          <span class="helper-text" id="transition-path-info"></span>
+        </div>
+        <div id="transition-path-box" class="path-seq"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // MUSIC THEORY DATA
+  // =========================================================================
+  const NOTES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const NOTES_FLAT  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  // Keys that traditionally prefer flats
+  const FLAT_ROOTS = new Set([1, 3, 5, 8, 10]); // Db, Eb, F, Ab, Bb
+
+  const ROLE_META = {
+    root:       { name: 'Root',     color: '#dc2626', importance: 'Anchor (harmonic center)' },
+    third:      { name: '3rd',      color: '#2563eb', importance: 'Guide tone (major/minor quality)' },
+    fifth:      { name: '5th',      color: '#0d9488', importance: 'Support (often omitted when natural)' },
+    seventh:    { name: '7th',      color: '#7c3aed', importance: 'Guide tone (tension & resolution)' },
+    ninth:      { name: '2nd/9th',  color: '#d97706', importance: 'Color extension' },
+    eleventh:   { name: '4th/11th', color: '#db2777', importance: 'Color / suspension' },
+    thirteenth: { name: '6th/13th', color: '#059669', importance: 'Color extension' },
+  };
+
+  // String index 0 = high E (top of diagram), index 5 = low E (bottom of diagram)
+  const TUNINGS = {
+    standard: { name: 'Standard',    midi: [64, 59, 55, 50, 45, 40], labels: ['e', 'B', 'G', 'D', 'A', 'E'] },
+    dropd:    { name: 'Drop D',      midi: [64, 59, 55, 50, 45, 38], labels: ['e', 'B', 'G', 'D', 'A', 'D'] },
+    eb:       { name: 'Eb Standard', midi: [63, 58, 54, 49, 44, 39], labels: ['eb', 'Bb', 'Gb', 'Db', 'Ab', 'Eb'] },
+    dadgad:   { name: 'DADGAD',      midi: [62, 57, 55, 50, 45, 38], labels: ['d', 'A', 'G', 'D', 'A', 'D'] },
+    openg:    { name: 'Open G',      midi: [62, 59, 55, 50, 43, 38], labels: ['d', 'B', 'G', 'D', 'G', 'D'] },
+  };
+
+  const CHORD_GROUPS = [
+    {
+      group: 'Triads & Suspended',
+      items: [
+        { id: 'maj',   suffix: '',       label: 'Major Triad',       tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth']] },
+        { id: 'min',   suffix: 'm',      label: 'Minor Triad',       tones: [[0,'R','root'], [3,'b3','third'], [7,'5','fifth']] },
+        { id: 'dim',   suffix: 'dim',    label: 'Diminished Triad',  tones: [[0,'R','root'], [3,'b3','third'], [6,'b5','fifth']] },
+        { id: 'aug',   suffix: 'aug',    label: 'Augmented Triad',   tones: [[0,'R','root'], [4,'3','third'], [8,'#5','fifth']] },
+        { id: 'sus2',  suffix: 'sus2',   label: 'Suspended 2nd',     tones: [[0,'R','root'], [2,'2','ninth'], [7,'5','fifth']] },
+        { id: 'sus4',  suffix: 'sus4',   label: 'Suspended 4th',     tones: [[0,'R','root'], [5,'4','eleventh'], [7,'5','fifth']] },
+      ]
+    },
+    {
+      group: '6th & 7th Chords',
+      items: [
+        { id: 'maj7',  suffix: 'maj7',   label: 'Major 7th',         tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [11,'7','seventh']] },
+        { id: '7',     suffix: '7',      label: 'Dominant 7th',      tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [10,'b7','seventh']] },
+        { id: 'm7',    suffix: 'm7',     label: 'Minor 7th',         tones: [[0,'R','root'], [3,'b3','third'], [7,'5','fifth'], [10,'b7','seventh']] },
+        { id: 'm7b5',  suffix: 'm7b5',   label: 'Half-Diminished (ø7)', tones: [[0,'R','root'], [3,'b3','third'], [6,'b5','fifth'], [10,'b7','seventh']] },
+        { id: 'dim7',  suffix: 'dim7',   label: 'Diminished 7th',    tones: [[0,'R','root'], [3,'b3','third'], [6,'b5','fifth'], [9,'bb7','seventh']] },
+        { id: 'mMaj7', suffix: 'm(maj7)',label: 'Minor Major 7th',   tones: [[0,'R','root'], [3,'b3','third'], [7,'5','fifth'], [11,'7','seventh']] },
+        { id: '6',     suffix: '6',      label: 'Major 6th',         tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [9,'6','thirteenth']] },
+        { id: 'm6',    suffix: 'm6',     label: 'Minor 6th',         tones: [[0,'R','root'], [3,'b3','third'], [7,'5','fifth'], [9,'6','thirteenth']] },
+        { id: '7sus4', suffix: '7sus4',  label: 'Dominant 7 sus4',   tones: [[0,'R','root'], [5,'4','eleventh'], [7,'5','fifth'], [10,'b7','seventh']] },
+        { id: 'aug7',  suffix: 'aug7',   label: 'Augmented 7th',     tones: [[0,'R','root'], [4,'3','third'], [8,'#5','fifth'], [10,'b7','seventh']] },
+      ]
+    },
+    {
+      group: 'Extended & Altered',
+      items: [
+        { id: 'add9',  suffix: 'add9',   label: 'Major add9',        tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [2,'9','ninth']] },
+        { id: 'madd9', suffix: 'm(add9)',label: 'Minor add9',        tones: [[0,'R','root'], [3,'b3','third'], [7,'5','fifth'], [2,'9','ninth']] },
+        { id: 'maj9',  suffix: 'maj9',   label: 'Major 9th',         tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [11,'7','seventh'], [2,'9','ninth']] },
+        { id: '9',     suffix: '9',      label: 'Dominant 9th',      tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [10,'b7','seventh'], [2,'9','ninth']] },
+        { id: 'm9',    suffix: 'm9',     label: 'Minor 9th',         tones: [[0,'R','root'], [3,'b3','third'], [7,'5','fifth'], [10,'b7','seventh'], [2,'9','ninth']] },
+        { id: '7b9',   suffix: '7b9',    label: 'Dominant 7b9',      tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [10,'b7','seventh'], [1,'b9','ninth']] },
+        { id: '7#9',   suffix: '7#9',    label: 'Dominant 7#9',      tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [10,'b7','seventh'], [3,'#9','ninth']] },
+        { id: '7#11',  suffix: '7#11',   label: 'Lydian Dominant (7#11)', tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [10,'b7','seventh'], [6,'#11','eleventh']] },
+        { id: '13',    suffix: '13',     label: 'Dominant 13th',     tones: [[0,'R','root'], [4,'3','third'], [7,'5','fifth'], [10,'b7','seventh'], [2,'9','ninth'], [9,'13','thirteenth']] },
+        { id: 'm11',   suffix: 'm11',    label: 'Minor 11th',        tones: [[0,'R','root'], [3,'b3','third'], [7,'5','fifth'], [10,'b7','seventh'], [2,'9','ninth'], [5,'11','eleventh']] },
+      ]
+    }
+  ];
+
+  const CHORD_MAP = {};
+  CHORD_GROUPS.forEach(g => g.items.forEach(item => { CHORD_MAP[item.id] = item; }));
+
+  const PROGRESSION_PRESETS = [
+    { name: 'ii–V (Dm7 → G7)',       rA: 2, qA: 'm7',   rB: 7, qB: '7' },
+    { name: 'V–I (G7 → Cmaj7)',      rA: 7, qA: '7',    rB: 0, qB: 'maj7' },
+    { name: 'I–vi (Cmaj7 → Am7)',    rA: 0, qA: 'maj7', rB: 9, qB: 'm7' },
+    { name: 'IV–iv (Fmaj7 → Fm7)',   rA: 5, qA: 'maj7', rB: 5, qB: 'm7' },
+    { name: 'V–i (E7 → Am)',         rA: 4, qA: '7',    rB: 9, qB: 'min' },
+    { name: 'Tritone Sub (G7 → Db7)',rA: 7, qA: '7',    rB: 1, qB: '7' },
+    { name: 'iiø–V7b9 (Dm7b5 → G7b9)', rA: 2, qA: 'm7b5', rB: 7, qB: '7b9' },
+    { name: 'I–IV (C → F)',          rA: 0, qA: 'maj',  rB: 5, qB: 'maj' },
+  ];
+
+  // =========================================================================
+  // APPLICATION STATE
+  // =========================================================================
+  const state = {
+    mode: 'single',         // 'single' | 'transition'
+    root: 0,                // C
+    quality: 'maj7',
+
+    rootA: 2,               // D
+    qualityA: 'm7',
+    rootB: 7,               // G
+    qualityB: '7',
+    vlArrowMode: 'all',     // 'all' | 'half' | 'guide' | 'off'
+    transitionColor: 'chord', // 'chord' | 'interval'
+
+    dimmedRoles: new Set(), // roles manually or preset dimmed
+    importancePreset: 'all',
+    dimOpacity: 0.22,
+    keepAltered5: true,
+
+    pathMode: 'off',        // 'off' | 'diag-up' | 'diag-down' | 'desc-down' | 'box'
+    pathStartFret: 3,
+    manualAnchor: null,     // { s, fret } or null
+    dimOutsidePath: true,
+
+    labelMode: 'interval',  // 'interval' | 'note' | 'both'
+    accidental: 'auto',     // 'auto' | 'flat' | 'sharp'
+    fretCount: 15,
+    tuning: 'standard',
+    bpm: 108,
+
+    playing: false,
+    playTimer: null,
+    activePlayNode: null,   // { s, fret }
+  };
+
+  // =========================================================================
+  // HELPERS
+  // =========================================================================
+  function useFlats(rootPc, qualityId) {
+    if (state.accidental === 'flat') return true;
+    if (state.accidental === 'sharp') return false;
+    if (FLAT_ROOTS.has(rootPc)) return true;
+    const q = CHORD_MAP[qualityId];
+    if (q && q.tones.some(t => t[1].startsWith('b'))) {
+      // Minor/dominant/dim chords on C, G, D often read cleanly with flats
+      if ([0, 2, 7].includes(rootPc)) return true;
+    }
+    return false;
+  }
+
+  function pcName(pc, preferFlat) {
+    const idx = ((pc % 12) + 12) % 12;
+    return preferFlat ? NOTES_FLAT[idx] : NOTES_SHARP[idx];
+  }
+
+  function midiToName(midi, preferFlat) {
+    const oct = Math.floor(midi / 12) - 1;
+    return pcName(midi % 12, preferFlat) + oct;
+  }
+
+  function getChordTones(rootPc, qualityId) {
+    const def = CHORD_MAP[qualityId];
+    const preferFlat = useFlats(rootPc, qualityId);
+    return def.tones.map(([semi, label, role]) => {
+      const pc = (rootPc + semi) % 12;
+      return {
+        pc,
+        semi,
+        label,
+        role,
+        color: ROLE_META[role].color,
+        noteName: pcName(pc, preferFlat),
+        isNaturalFifth: (role === 'fifth' && semi === 7),
+        isGuide: (role === 'third' || role === 'seventh'),
+      };
+    });
+  }
+
+  function chordDisplayName(rootPc, qualityId) {
+    const preferFlat = useFlats(rootPc, qualityId);
+    return pcName(rootPc, preferFlat) + CHORD_MAP[qualityId].suffix;
+  }
+
+  function isToneDimmed(tone) {
+    if (!state.dimmedRoles.has(tone.role)) return false;
+    if (tone.role === 'fifth' && !tone.isNaturalFifth && state.keepAltered5 && state.importancePreset !== 'custom') {
+      return false;
+    }
+    return true;
+  }
+
+  function applyImportancePreset(preset) {
+    state.importancePreset = preset;
+    state.dimmedRoles.clear();
+    if (preset === 'dim5') {
+      state.dimmedRoles.add('fifth');
+    } else if (preset === 'shell') {
+      state.dimmedRoles.add('fifth');
+      state.dimmedRoles.add('ninth');
+      state.dimmedRoles.add('eleventh');
+      state.dimmedRoles.add('thirteenth');
+    } else if (preset === 'guide') {
+      state.dimmedRoles.add('root');
+      state.dimmedRoles.add('fifth');
+      state.dimmedRoles.add('ninth');
+      state.dimmedRoles.add('eleventh');
+      state.dimmedRoles.add('thirteenth');
+    } else if (preset === 'rootless') {
+      state.dimmedRoles.add('root');
+      state.dimmedRoles.add('fifth');
+    }
+  }
+
+  // =========================================================================
+  // DIAGONAL / ACROSS-FRET PATH GENERATOR
+  // =========================================================================
+  function getFretboardChordNodes(rootPc, qualityId) {
+    const tuning = TUNINGS[state.tuning].midi;
+    const tones = getChordTones(rootPc, qualityId);
+    const byPc = new Map();
+    tones.forEach(t => byPc.set(t.pc, t));
+
+    const nodes = [];
+    for (let s = 0; s < 6; s++) {
+      for (let f = 0; f <= state.fretCount; f++) {
+        const midi = tuning[s] + f;
+        const tone = byPc.get(midi % 12);
+        if (tone) {
+          nodes.push({ s, fret: f, midi, tone });
+        }
+      }
+    }
+    return nodes;
+  }
+
+  function buildPathForChord(rootPc, qualityId, mode, startFret, manualAnchor) {
+    if (mode === 'off') return [];
+    const nodes = getFretboardChordNodes(rootPc, qualityId);
+    const byString = Array.from({ length: 6 }, () => []);
+    nodes.forEach(n => byString[n.s].push(n));
+    byString.forEach(arr => arr.sort((a, b) => a.fret - b.fret));
+
+    if (mode === 'box') {
+      // Vertical 4-5 fret box anchored around startFret
+      const lo = manualAnchor ? Math.max(0, manualAnchor.fret - 1) : Math.max(0, startFret);
+      const hi = Math.min(state.fretCount, lo + 4);
+      const path = [];
+      for (let s = 5; s >= 0; s--) {
+        const inBox = byString[s].filter(n => n.fret >= lo && n.fret <= hi);
+        inBox.forEach(n => path.push(n));
+      }
+      // Keep strictly ascending pitch
+      const clean = [];
+      for (const n of path) {
+        if (!clean.length || n.midi > clean[clean.length - 1].midi) clean.push(n);
+      }
+      return clean;
+    }
+
+    if (mode === 'diag-up') {
+      // Low E (5) -> High E (0), 2 notes/string (within 5-fret stretch) drifting UP the neck
+      let startS = manualAnchor ? manualAnchor.s : 5;
+      let first = null;
+      if (manualAnchor) {
+        first = byString[startS].find(n => n.fret === manualAnchor.fret);
+      }
+      if (!first) {
+        // Prefer chord tone on Low E near startFret (prefer root if close)
+        const cands = byString[5].filter(n => n.fret >= Math.max(0, startFret - 1) && n.fret <= startFret + 4);
+        first = cands.find(n => n.tone.role === 'root') || cands[0] || byString[5].find(n => n.fret >= startFret) || byString[5][0];
+      }
+      if (!first) return [];
+
+      const path = [first];
+      // Optional 2nd note on starting string
+      const secondOnStart = byString[first.s].find(n => n.fret > first.fret && n.fret - first.fret <= 5);
+      if (secondOnStart) path.push(secondOnStart);
+
+      for (let s = first.s - 1; s >= 0; s--) {
+        const prev = path[path.length - 1];
+        // Next strictly higher pitch on string s
+        const next1 = byString[s].find(n => n.midi > prev.midi);
+        if (!next1) continue;
+        path.push(next1);
+        // Add a 2nd note on this string if within comfortable 5-fret stretch
+        const next2 = byString[s].find(n => n.fret > next1.fret && n.fret - next1.fret <= 5);
+        if (next2) path.push(next2);
+      }
+      return path;
+    }
+
+    if (mode === 'diag-down') {
+      // Low E (5) -> High E (0), ascending in pitch while sweeping DOWN toward the nut (1 note/string)
+      let startS = manualAnchor ? manualAnchor.s : 5;
+      let anchorFret = manualAnchor ? manualAnchor.fret : Math.max(5, startFret + 4);
+      let first = null;
+      if (manualAnchor) {
+        first = byString[startS].find(n => n.fret === manualAnchor.fret);
+      }
+      if (!first) {
+        const cands = byString[5].filter(n => n.fret >= anchorFret - 2 && n.fret <= anchorFret + 3);
+        first = cands.find(n => n.tone.role === 'root') || cands[0] || byString[5][byString[5].length - 1];
+      }
+      if (!first) return [];
+
+      const path = [first];
+      for (let s = first.s - 1; s >= 0; s--) {
+        const prev = path[path.length - 1];
+        // Immediate next pitch above prev on next higher string shifts left (down neck)
+        const next1 = byString[s].find(n => n.midi > prev.midi && n.fret <= prev.fret + 1);
+        if (next1) {
+          path.push(next1);
+        } else {
+          // Fallback: any higher pitch on this string
+          const fb = byString[s].find(n => n.midi > prev.midi);
+          if (fb) path.push(fb);
+        }
+      }
+      return path;
+    }
+
+    if (mode === 'desc-down') {
+      // High E (0) -> Low E (5), descending in pitch & descending down the neck (2 notes/string)
+      let startS = manualAnchor ? manualAnchor.s : 0;
+      let targetFret = manualAnchor ? manualAnchor.fret : Math.min(state.fretCount, startFret + 9);
+      let first = null;
+      if (manualAnchor) {
+        first = byString[startS].find(n => n.fret === manualAnchor.fret);
+      }
+      if (!first) {
+        // Pick highest chord tone <= targetFret on High E
+        const cands = byString[0].filter(n => n.fret <= targetFret);
+        first = cands[cands.length - 1] || byString[0][0];
+      }
+      if (!first) return [];
+
+      const path = [first];
+      const secondOnStart = [...byString[first.s]].reverse().find(n => n.fret < first.fret && first.fret - n.fret <= 5);
+      if (secondOnStart) path.push(secondOnStart);
+
+      for (let s = first.s + 1; s < 6; s++) {
+        const prev = path[path.length - 1];
+        const next1 = [...byString[s]].reverse().find(n => n.midi < prev.midi);
+        if (!next1) continue;
+        path.push(next1);
+        const next2 = [...byString[s]].reverse().find(n => n.fret < next1.fret && next1.fret - n.fret <= 5);
+        if (next2) path.push(next2);
+      }
+      return path;
+    }
+
+    return [];
+  }
+
+  function buildTransitionPath() {
+    if (state.pathMode === 'off') return { pathA: [], pathB: [] };
+    const pathA = buildPathForChord(state.rootA, state.qualityA, state.pathMode, state.pathStartFret, state.manualAnchor);
+    if (!pathA.length) return { pathA: [], pathB: [] };
+
+    // Continue smoothly into Chord B from the end of Path A!
+    const lastA = pathA[pathA.length - 1];
+    const nodesB = getFretboardChordNodes(state.rootB, state.qualityB);
+    // Find nearest Chord B note to lastA (same or adjacent string, closest fret & pitch)
+    let bestB = null;
+    let bestScore = Infinity;
+    for (const n of nodesB) {
+      const fretDist = Math.abs(n.fret - lastA.fret);
+      const strDist = Math.abs(n.s - lastA.s);
+      const pitchDist = Math.abs(n.midi - lastA.midi);
+      const score = fretDist * 2 + strDist * 3 + pitchDist * 0.6;
+      if (score < bestScore) {
+        bestScore = score;
+        bestB = n;
+      }
+    }
+    if (!bestB) return { pathA, pathB: [] };
+
+    // If A went up, descend down B; if A went down, ascend up B
+    const bMode = (state.pathMode === 'desc-down') ? 'diag-up' : 'desc-down';
+    const pathB = buildPathForChord(state.rootB, state.qualityB, bMode, bestB.fret, { s: bestB.s, fret: bestB.fret });
+    return { pathA, pathB };
+  }
+
+  // =========================================================================
+  // VOICE LEADING ANALYSIS (TRANSITION MODE)
+  // =========================================================================
+  function analyzeVoiceLeading() {
+    const tonesA = getChordTones(state.rootA, state.qualityA);
+    const tonesB = getChordTones(state.rootB, state.qualityB);
+    const mapB = new Map();
+    tonesB.forEach(t => mapB.set(t.pc, t));
+
+    const common = [];
+    const halfSteps = [];
+    const wholeSteps = [];
+
+    for (const a of tonesA) {
+      if (mapB.has(a.pc)) {
+        common.push({ a, b: mapB.get(a.pc) });
+        continue;
+      }
+      // Check +-1 semitone
+      const up1 = mapB.get((a.pc + 1) % 12);
+      const dn1 = mapB.get((a.pc + 11) % 12);
+      if (dn1) halfSteps.push({ a, b: dn1, delta: -1 });
+      if (up1) halfSteps.push({ a, b: up1, delta: +1 });
+
+      // If no half-step, check +-2 semitones
+      if (!dn1 && !up1) {
+        const up2 = mapB.get((a.pc + 2) % 12);
+        const dn2 = mapB.get((a.pc + 10) % 12);
+        if (dn2) wholeSteps.push({ a, b: dn2, delta: -2 });
+        if (up2) wholeSteps.push({ a, b: up2, delta: +2 });
+      }
+    }
+
+    return { tonesA, tonesB, common, halfSteps, wholeSteps };
+  }
+
+  // =========================================================================
+  // WEB AUDIO GUITAR SYNTH
+  // =========================================================================
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playMidiNote(midi, duration = 0.85, volume = 0.24) {
+    try {
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+      // Plucked acoustic-ish tone: fundamental triangle + gentle sawtooth harmonics through lowpass decay
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(freq, now);
+
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(freq, now);
+
+      const osc2Gain = ctx.createGain();
+      osc2Gain.gain.setValueAtTime(0.28, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(Math.min(4800, freq * 6.5), now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(320, freq * 1.6), now + duration * 0.7);
+      filter.Q.value = 1.2;
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      osc1.connect(filter);
+      osc2.connect(osc2Gain);
+      osc2Gain.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + duration + 0.05);
+      osc2.stop(now + duration + 0.05);
+    } catch (e) {
+      // Ignore audio errors if blocked
+    }
+  }
+
+  function stopPlayback() {
+    state.playing = false;
+    if (state.playTimer) {
+      clearTimeout(state.playTimer);
+      state.playTimer = null;
+    }
+    state.activePlayNode = null;
+    updatePlayButton();
+    renderFretboard();
+    highlightActiveStepPill(-1);
+  }
+
+  function updatePlayButton() {
+    const btn = document.getElementById('play-btn');
+    if (state.playing) {
+      btn.classList.add('playing');
+      btn.innerHTML = '&#9632; Stop';
+    } else {
+      btn.classList.remove('playing');
+      btn.innerHTML = '&#9654; Play';
+    }
+  }
+
+  function startPlayback() {
+    if (state.playing) {
+      stopPlayback();
+      return;
+    }
+
+    let sequence = [];
+    if (state.mode === 'single') {
+      if (state.pathMode !== 'off') {
+        sequence = buildPathForChord(state.root, state.quality, state.pathMode, state.pathStartFret, state.manualAnchor);
+      } else {
+        // Play a clean ascending diagonal arpeggio across the neck
+        sequence = buildPathForChord(state.root, state.quality, 'diag-up', state.pathStartFret, state.manualAnchor);
+      }
+    } else {
+      if (state.pathMode !== 'off') {
+        const { pathA, pathB } = buildTransitionPath();
+        sequence = [...pathA, ...pathB];
+      } else {
+        const pA = buildPathForChord(state.rootA, state.qualityA, 'box', state.pathStartFret, null);
+        const pB = buildPathForChord(state.rootB, state.qualityB, 'box', state.pathStartFret, null);
+        sequence = [...pA, ...pB];
+      }
+    }
+
+    if (!sequence.length) return;
+    state.playing = true;
+    updatePlayButton();
+
+    let idx = 0;
+    const stepMs = Math.round((60 / state.bpm) * 500); // eighth-note feel
+
+    function tick() {
+      if (!state.playing || idx >= sequence.length) {
+        stopPlayback();
+        return;
+      }
+      const node = sequence[idx];
+      state.activePlayNode = { s: node.s, fret: node.fret };
+      playMidiNote(node.midi, Math.max(0.55, stepMs / 650), 0.24);
+      renderFretboard();
+      highlightActiveStepPill(idx);
+      idx++;
+      state.playTimer = setTimeout(tick, stepMs);
+    }
+    tick();
+  }
+
+  function highlightActiveStepPill(idx) {
+    document.querySelectorAll('.path-step-pill').forEach((el, i) => {
+      el.classList.toggle('active-step', i === idx);
+    });
+  }
+
+  // =========================================================================
+  // SVG FRETBOARD RENDERER
+  // =========================================================================
+  function renderFretboard() {
+    const svg = document.getElementById('fretboard');
+    const frets = state.fretCount;
+    const tuningObj = TUNINGS[state.tuning];
+    const tuning = tuningObj.midi;
+
+    // Layout geometry
+    const leftPad = 62;      // string names + open fret 0 space
+    const rightPad = 24;
+    const topPad = 32;
+    const bottomPad = 30;
+    const stringGap = 32;
+    const boardHeight = stringGap * 5;
+    const totalHeight = topPad + boardHeight + bottomPad;
+
+    // Slightly graduated fret widths (subtle realistic taper)
+    const baseW = frets > 17 ? 1160 : 1040;
+    const usableW = baseW - leftPad - rightPad;
+    const fretX = [leftPad];
+    let rawWeights = [];
+    for (let f = 1; f <= frets; f++) {
+      rawWeights.push(Math.pow(0.968, f - 1));
+    }
+    const sumW = rawWeights.reduce((a, b) => a + b, 0);
+    let acc = leftPad;
+    for (let f = 1; f <= frets; f++) {
+      acc += (rawWeights[f - 1] / sumW) * usableW;
+      fretX.push(acc);
+    }
+
+    function noteX(f) {
+      if (f === 0) return leftPad - 22;
+      return (fretX[f - 1] + fretX[f]) / 2;
+    }
+    function stringY(s) {
+      return topPad + s * stringGap;
+    }
+
+    svg.setAttribute('viewBox', `0 0 ${baseW} ${totalHeight}`);
+    const parts = [];
+
+    // Defs for arrowheads
+    parts.push(`
+      <defs>
+        <marker id="arr-half" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d97706"/>
+        </marker>
+        <marker id="arr-whole" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6366f1"/>
+        </marker>
+        <marker id="arr-path" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#111827"/>
+        </marker>
+        <marker id="arr-path-b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#ea580c"/>
+        </marker>
+      </defs>
+    `);
+
+    // Fretboard wood background
+    parts.push(`<rect x="${leftPad}" y="${topPad - 10}" width="${fretX[frets] - leftPad}" height="${boardHeight + 20}" rx="4" fill="#f7f3eb" stroke="#e2dacd" stroke-width="1"/>`);
+
+    // Inlay markers
+    const singleInlays = [3, 5, 7, 9, 15, 17, 19, 21];
+    const doubleInlays = [12];
+    const midY = topPad + boardHeight / 2;
+    for (const f of singleInlays) {
+      if (f <= frets) {
+        parts.push(`<circle cx="${noteX(f)}" cy="${midY}" r="5.5" fill="#e2dacd"/>`);
+      }
+    }
+    for (const f of doubleInlays) {
+      if (f <= frets) {
+        parts.push(`<circle cx="${noteX(f)}" cy="${topPad + stringGap * 1.5}" r="5.5" fill="#e2dacd"/>`);
+        parts.push(`<circle cx="${noteX(f)}" cy="${topPad + stringGap * 3.5}" r="5.5" fill="#e2dacd"/>`);
+      }
+    }
+
+    // Vertical Box highlight band if pathMode === 'box'
+    if (state.pathMode === 'box') {
+      const lo = state.manualAnchor ? Math.max(0, state.manualAnchor.fret - 1) : Math.max(0, state.pathStartFret);
+      const hi = Math.min(frets, lo + 4);
+      const bx1 = lo === 0 ? leftPad - 36 : fretX[lo - 1];
+      const bx2 = fretX[hi];
+      parts.push(`<rect x="${bx1}" y="${topPad - 12}" width="${bx2 - bx1}" height="${boardHeight + 24}" rx="5" fill="#2563eb" fill-opacity="0.06" stroke="#2563eb" stroke-opacity="0.3" stroke-dasharray="4 3"/>`);
+    }
+
+    // Nut & Frets
+    parts.push(`<line x1="${leftPad}" y1="${topPad - 10}" x2="${leftPad}" y2="${topPad + boardHeight + 10}" stroke="#3f3b36" stroke-width="4.5" stroke-linecap="round"/>`);
+    for (let f = 1; f <= frets; f++) {
+      parts.push(`<line x1="${fretX[f]}" y1="${topPad - 10}" x2="${fretX[f]}" y2="${topPad + boardHeight + 10}" stroke="#d1c9bc" stroke-width="1.5"/>`);
+    }
+
+    // Fret numbers along top and bottom
+    const markedFrets = new Set([0, 3, 5, 7, 9, 12, 15, 17, 19, 21]);
+    for (let f = 0; f <= frets; f++) {
+      const isMarked = markedFrets.has(f);
+      const x = noteX(f);
+      parts.push(`<text x="${x}" y="${topPad - 17}" text-anchor="middle" font-size="${isMarked ? 11.5 : 10}" font-weight="${isMarked ? 650 : 450}" font-family="var(--mono)" fill="${isMarked ? '#444' : '#999'}">${f}</text>`);
+    }
+
+    // Strings & tuning labels
+    const stringWidths = [1.0, 1.3, 1.65, 2.1, 2.6, 3.2];
+    for (let s = 0; s < 6; s++) {
+      const y = stringY(s);
+      parts.push(`<line x1="${leftPad}" y1="${y}" x2="${fretX[frets]}" y2="${y}" stroke="#8c857b" stroke-width="${stringWidths[s]}" opacity="0.72"/>`);
+      parts.push(`<text x="14" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="650" font-family="var(--mono)" fill="#555">${tuningObj.labels[s]}</text>`);
+    }
+
+    // =========================================================================
+    // MODE-SPECIFIC OVERLAYS & NOTES
+    // =========================================================================
+    const nodeRadius = frets > 17 ? 11.5 : 13;
+
+    if (state.mode === 'single') {
+      const tones = getChordTones(state.root, state.quality);
+      const byPc = new Map();
+      tones.forEach(t => byPc.set(t.pc, t));
+
+      const path = buildPathForChord(state.root, state.quality, state.pathMode, state.pathStartFret, state.manualAnchor);
+      const pathMap = new Map();
+      path.forEach((n, i) => pathMap.set(`${n.s}-${n.fret}`, i + 1));
+
+      // Draw diagonal path connecting lines UNDER note dots
+      if (path.length > 1) {
+        for (let i = 0; i < path.length - 1; i++) {
+          const a = path[i];
+          const b = path[i + 1];
+          const x1 = noteX(a.fret), y1 = stringY(a.s);
+          const x2 = noteX(b.fret), y2 = stringY(b.s);
+          const dx = x2 - x1, dy = y2 - y1;
+          const dist = Math.hypot(dx, dy) || 1;
+          const pad = nodeRadius + 3;
+          const sx = x1 + (dx / dist) * pad;
+          const sy = y1 + (dy / dist) * pad;
+          const ex = x2 - (dx / dist) * (pad + 2);
+          const ey = y2 - (dy / dist) * (pad + 2);
+          parts.push(`<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="#111827" stroke-width="2.2" stroke-opacity="0.72" stroke-dasharray="${a.s === b.s ? '4 2' : 'none'}" marker-end="url(#arr-path)"/>`);
+        }
+      }
+
+      // Draw chord tone dots
+      for (let s = 0; s < 6; s++) {
+        for (let f = 0; f <= frets; f++) {
+          const midi = tuning[s] + f;
+          const tone = byPc.get(midi % 12);
+          if (!tone) continue;
+
+          const key = `${s}-${f}`;
+          const stepNum = pathMap.get(key);
+          const inPath = stepNum !== undefined;
+          const dimmedByRole = isToneDimmed(tone);
+          const dimmedByPath = (state.pathMode !== 'off' && state.dimOutsidePath && !inPath);
+          const isDimmed = dimmedByRole || dimmedByPath;
+          const opacity = isDimmed ? state.dimOpacity : 1;
+          const isPlaying = state.activePlayNode && state.activePlayNode.s === s && state.activePlayNode.fret === f;
+
+          const cx = noteX(f);
+          const cy = stringY(s);
+          const r = isDimmed ? nodeRadius - 1.5 : nodeRadius;
+          const labelTxt = formatNodeLabel(tone.label, tone.noteName);
+
+          parts.push(`<g class="note-node" data-s="${s}" data-f="${f}" data-midi="${midi}" data-info="${escapeAttr(`${tone.noteName}${Math.floor(midi/12)-1} · ${tone.label} (${ROLE_META[tone.role].name}) · String ${s+1}, Fret ${f}${inPath ? ' · Path #' + stepNum : ''}`)}" opacity="${opacity}">`);
+
+          if (isPlaying) {
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="#f59e0b" stroke-width="3"/>`);
+          }
+          if (inPath && state.pathMode !== 'off') {
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="${r + 2.5}" fill="none" stroke="#111827" stroke-width="1.8"/>`);
+          }
+
+          parts.push(`<circle class="note-circle" cx="${cx}" cy="${cy}" r="${r}" fill="${tone.color}" stroke="#ffffff" stroke-width="${tone.role === 'root' ? 2.2 : 1.5}"/>`);
+          parts.push(renderNodeText(cx, cy, labelTxt, tone.label, tone.noteName, frets > 17));
+
+          if (inPath && state.pathMode !== 'off') {
+            parts.push(`<circle cx="${cx + r - 1}" cy="${cy - r + 1}" r="6.5" fill="#111827"/>`);
+            parts.push(`<text x="${cx + r - 1}" y="${cy - r + 3.8}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="var(--mono)" fill="#ffffff">${stepNum}</text>`);
+          }
+
+          parts.push(`</g>`);
+        }
+      }
+    } else {
+      // =======================================================================
+      // TRANSITION MODE (CHORD A -> CHORD B)
+      // =======================================================================
+      const tonesA = getChordTones(state.rootA, state.qualityA);
+      const tonesB = getChordTones(state.rootB, state.qualityB);
+      const mapA = new Map(); tonesA.forEach(t => mapA.set(t.pc, t));
+      const mapB = new Map(); tonesB.forEach(t => mapB.set(t.pc, t));
+
+      const { pathA, pathB } = buildTransitionPath();
+      const pathAMap = new Map(); pathA.forEach((n, i) => pathAMap.set(`${n.s}-${n.fret}`, i + 1));
+      const pathBMap = new Map(); pathB.forEach((n, i) => pathBMap.set(`${n.s}-${n.fret}`, i + 1));
+
+      // 1. Voice-leading arrows on the same string (A-only -> nearest B-only within +-1 or +-2 frets)
+      if (state.vlArrowMode !== 'off') {
+        const maxDelta = state.vlArrowMode === 'half' ? 1 : 2;
+        for (let s = 0; s < 6; s++) {
+          for (let f = 0; f <= frets; f++) {
+            const pcA = (tuning[s] + f) % 12;
+            const tA = mapA.get(pcA);
+            if (!tA || mapB.has(pcA)) continue; // skip if not A or if common tone
+            if (isToneDimmed(tA)) continue;
+
+            // Find closest B target on same string within maxDelta frets
+            const candidates = [];
+            for (const df of [-1, 1, -2, 2]) {
+              if (Math.abs(df) > maxDelta) continue;
+              const f2 = f + df;
+              if (f2 < 0 || f2 > frets) continue;
+              const pcB = (tuning[s] + f2) % 12;
+              const tB = mapB.get(pcB);
+              if (!tB || mapA.has(pcB)) continue;
+              if (isToneDimmed(tB)) continue;
+              if (state.vlArrowMode === 'guide' && !(tA.isGuide || tB.isGuide)) continue;
+              candidates.push({ f2, df, tB });
+            }
+            // Prefer half-steps over whole-steps
+            const halfCands = candidates.filter(c => Math.abs(c.df) === 1);
+            const chosen = halfCands.length ? halfCands : candidates.slice(0, 1);
+
+            for (const c of chosen) {
+              const x1 = noteX(f), x2 = noteX(c.f2);
+              const y = stringY(s);
+              const isHalf = Math.abs(c.df) === 1;
+              const dir = c.df > 0 ? 1 : -1;
+              const sx = x1 + dir * (nodeRadius + 2);
+              const ex = x2 - dir * (nodeRadius + 4);
+              const ctrlY = y - (isHalf ? 15 : 19);
+              const mx = (x1 + x2) / 2;
+              parts.push(`<path d="M ${sx} ${y - 4} Q ${mx} ${ctrlY} ${ex} ${y - 4}" fill="none" stroke="${isHalf ? '#d97706' : '#6366f1'}" stroke-width="${isHalf ? 2.2 : 1.5}" stroke-dasharray="${isHalf ? 'none' : '3 2'}" opacity="${isHalf ? 0.92 : 0.65}" marker-end="url(#${isHalf ? 'arr-half' : 'arr-whole'})"/>`);
+            }
+          }
+        }
+      }
+
+      // 2. Diagonal Transition Path lines if enabled
+      if (state.pathMode !== 'off') {
+        const drawSegs = (arr, color, marker) => {
+          for (let i = 0; i < arr.length - 1; i++) {
+            const a = arr[i], b = arr[i + 1];
+            const x1 = noteX(a.fret), y1 = stringY(a.s);
+            const x2 = noteX(b.fret), y2 = stringY(b.s);
+            const dx = x2 - x1, dy = y2 - y1;
+            const dist = Math.hypot(dx, dy) || 1;
+            const pad = nodeRadius + 3;
+            parts.push(`<line x1="${x1 + (dx/dist)*pad}" y1="${y1 + (dy/dist)*pad}" x2="${x2 - (dx/dist)*(pad+2)}" y2="${y2 - (dy/dist)*(pad+2)}" stroke="${color}" stroke-width="2.1" stroke-opacity="0.7" marker-end="url(#${marker})"/>`);
+          }
+        };
+        drawSegs(pathA, '#111827', 'arr-path');
+        drawSegs(pathB, '#ea580c', 'arr-path-b');
+      }
+
+      // 3. Draw all notes of A, B, and Common
+      for (let s = 0; s < 6; s++) {
+        for (let f = 0; f <= frets; f++) {
+          const midi = tuning[s] + f;
+          const pc = midi % 12;
+          const tA = mapA.get(pc);
+          const tB = mapB.get(pc);
+          if (!tA && !tB) continue;
+
+          const key = `${s}-${f}`;
+          const stepA = pathAMap.get(key);
+          const stepB = pathBMap.get(key);
+          const inPath = stepA !== undefined || stepB !== undefined;
+
+          const isCommon = !!(tA && tB);
+          const dimmedByRole = isCommon ? (isToneDimmed(tA) && isToneDimmed(tB)) : isToneDimmed(tA || tB);
+          const dimmedByPath = (state.pathMode !== 'off' && state.dimOutsidePath && !inPath);
+          const isDimmed = dimmedByRole || dimmedByPath;
+          const opacity = isDimmed ? state.dimOpacity : 1;
+          const isPlaying = state.activePlayNode && state.activePlayNode.s === s && state.activePlayNode.fret === f;
+
+          const cx = noteX(f);
+          const cy = stringY(s);
+          const r = isDimmed ? nodeRadius - 1.5 : nodeRadius;
+
+          let fill, stroke, strokeW, labelMain, info;
+          const noteNm = (tA || tB).noteName;
+          const oct = Math.floor(midi / 12) - 1;
+
+          if (isCommon) {
+            fill = state.transitionColor === 'chord' ? '#059669' : tB.color;
+            stroke = '#064e3b';
+            strokeW = 2.4;
+            labelMain = state.labelMode === 'note' ? noteNm : `${tA.label}→${tB.label}`;
+            info = `${noteNm}${oct} · COMMON TONE (${tA.label} in A → ${tB.label} in B) · String ${s+1}, Fret ${f}`;
+          } else if (tA) {
+            fill = state.transitionColor === 'chord' ? '#ffffff' : '#ffffff';
+            stroke = state.transitionColor === 'chord' ? '#2563eb' : tA.color;
+            strokeW = 2.4;
+            labelMain = formatNodeLabel(tA.label, tA.noteName);
+            info = `${noteNm}${oct} · Chord A (${tA.label}) · String ${s+1}, Fret ${f}`;
+          } else {
+            fill = state.transitionColor === 'chord' ? '#ea580c' : tB.color;
+            stroke = '#ffffff';
+            strokeW = 1.6;
+            labelMain = formatNodeLabel(tB.label, tB.noteName);
+            info = `${noteNm}${oct} · Chord B target (${tB.label}) · String ${s+1}, Fret ${f}`;
+          }
+
+          parts.push(`<g class="note-node" data-s="${s}" data-f="${f}" data-midi="${midi}" data-info="${escapeAttr(info)}" opacity="${opacity}">`);
+
+          if (isPlaying) {
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="#f59e0b" stroke-width="3"/>`);
+          }
+
+          // Common tones get a subtle outer halo ring
+          if (isCommon) {
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="${r + 2.5}" fill="none" stroke="#10b981" stroke-width="1.6" opacity="0.65"/>`);
+          }
+
+          parts.push(`<circle class="note-circle" cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>`);
+
+          const txtColor = (!isCommon && tA) ? stroke : '#ffffff';
+          const fontSize = isCommon && state.labelMode !== 'note' ? (labelMain.length > 4 ? 7.8 : 8.5) : (labelMain.length > 3 ? 8.5 : 10.5);
+          parts.push(`<text x="${cx}" y="${cy + 3.6}" text-anchor="middle" font-size="${fontSize}" font-weight="700" font-family="var(--mono)" fill="${txtColor}">${labelMain}</text>`);
+
+          if (inPath && state.pathMode !== 'off') {
+            const badgeColor = stepB !== undefined && stepA === undefined ? '#ea580c' : '#111827';
+            const badgeText = stepA !== undefined ? `A${stepA}` : `B${stepB}`;
+            parts.push(`<rect x="${cx + r - 9}" y="${cy - r - 5}" width="16" height="12" rx="6" fill="${badgeColor}"/>`);
+            parts.push(`<text x="${cx + r - 1}" y="${cy - r + 4}" text-anchor="middle" font-size="7.5" font-weight="700" font-family="var(--mono)" fill="#ffffff">${badgeText}</text>`);
+          }
+
+          parts.push(`</g>`);
+        }
+      }
+    }
+
+    svg.innerHTML = parts.join('');
+
+    // Attach node click & hover listeners
+    svg.querySelectorAll('.note-node').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        document.getElementById('hover-readout').textContent = el.getAttribute('data-info');
+      });
+      el.addEventListener('click', (ev) => {
+        const midi = Number(el.getAttribute('data-midi'));
+        const s = Number(el.getAttribute('data-s'));
+        const f = Number(el.getAttribute('data-f'));
+        playMidiNote(midi, 0.9, 0.25);
+
+        if (ev.shiftKey) {
+          state.manualAnchor = { s, fret: f };
+          if (state.pathMode === 'off') {
+            state.pathMode = 'diag-up';
+            syncPathModeButtons();
+          }
+          renderAll();
+        }
+      });
+    });
+  }
+
+  function formatNodeLabel(interval, noteName) {
+    if (state.labelMode === 'interval') return interval;
+    if (state.labelMode === 'note') return noteName;
+    return `${noteName}/${interval}`;
+  }
+
+  function renderNodeText(cx, cy, labelTxt, interval, noteName, compact) {
+    if (state.labelMode === 'both') {
+      return `
+        <text x="${cx}" y="${cy - 0.5}" text-anchor="middle" font-size="${compact ? 8 : 9}" font-weight="700" font-family="var(--mono)" fill="#ffffff">${noteName}</text>
+        <text x="${cx}" y="${cy + 8}" text-anchor="middle" font-size="${compact ? 7 : 7.5}" font-weight="600" font-family="var(--mono)" fill="rgba(255,255,255,0.88)">${interval}</text>
+      `;
+    }
+    const sz = labelTxt.length > 2 ? (compact ? 8.5 : 9.5) : (compact ? 9.5 : 10.8);
+    return `<text x="${cx}" y="${cy + 3.8}" text-anchor="middle" font-size="${sz}" font-weight="700" font-family="var(--mono)" fill="#ffffff">${labelTxt}</text>`;
+  }
+
+  function escapeAttr(str) {
+    return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  }
+
+  // =========================================================================
+  // UI RENDERING (LEGENDS, ANALYSIS, CONTROLS)
+  // =========================================================================
+  function renderDegreeLegend(containerId, tones) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    const seenRoles = new Set();
+
+    tones.forEach(t => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      const dimmed = isToneDimmed(t);
+      chip.className = 'degree-chip' + (dimmed ? ' dimmed' : '');
+      chip.title = `Click to ${dimmed ? 'restore' : 'dim'} ${ROLE_META[t.role].name} (${t.label})`;
+      chip.innerHTML = `
+        <span class="dot" style="background:${t.color}"></span>
+        <span class="deg-name">${t.label}</span>
+        <span class="note-tag">${t.noteName}</span>
+      `;
+      chip.addEventListener('click', () => {
+        state.importancePreset = 'custom';
+        if (state.dimmedRoles.has(t.role)) {
+          state.dimmedRoles.delete(t.role);
+        } else {
+          state.dimmedRoles.add(t.role);
+        }
+        syncImportanceButtons();
+        renderAll();
+      });
+      el.appendChild(chip);
+      seenRoles.add(t.role);
+    });
+  }
+
+  function renderSingleUI() {
+    const name = chordDisplayName(state.root, state.quality);
+    document.getElementById('single-chord-name').textContent = name;
+    const tones = getChordTones(state.root, state.quality);
+    renderDegreeLegend('single-degree-legend', tones);
+
+    // Chord tones analysis table
+    const list = document.getElementById('chord-tones-list');
+    list.innerHTML = tones.map(t => {
+      const dimmed = isToneDimmed(t);
+      return `
+        <li class="vl-item" style="opacity:${dimmed ? 0.5 : 1}">
+          <span style="display:flex; align-items:center; gap:8px;">
+            <span style="width:10px; height:10px; border-radius:50%; background:${t.color}; display:inline-block;"></span>
+            <strong>${t.noteName}</strong>
+            <span style="font-family:var(--mono); font-size:12px; color:var(--text-muted);">${t.label}</span>
+          </span>
+          <span style="font-size:12px; color:var(--text-muted);">${ROLE_META[t.role].importance}${dimmed ? ' (dimmed)' : ''}</span>
+        </li>
+      `;
+    }).join('');
+
+    // Diagonal path sequence readout
+    const path = buildPathForChord(state.root, state.quality, state.pathMode, state.pathStartFret, state.manualAnchor);
+    const seqBox = document.getElementById('path-sequence-box');
+    const spanInfo = document.getElementById('path-span-info');
+    const titleEl = document.getElementById('path-details-title');
+
+    if (state.pathMode === 'off') {
+      titleEl.textContent = 'Diagonal Path Sequence';
+      spanInfo.textContent = '';
+      seqBox.innerHTML = `<span class="helper-text">Enable a diagonal path above (e.g. <strong>Diagonal Up-Neck &#8599;</strong> or <strong>Diagonal Down-Neck &#8598;</strong>) to trace playable across-string arpeggio lines.</span>`;
+    } else if (!path.length) {
+      seqBox.innerHTML = `<span class="helper-text">No notes found for this start position. Try adjusting the start fret.</span>`;
+    } else {
+      const minF = Math.min(...path.map(n => n.fret));
+      const maxF = Math.max(...path.map(n => n.fret));
+      titleEl.textContent = `Path Sequence (${path.length} notes)`;
+      spanInfo.textContent = `Frets ${minF}–${maxF} · String ${path[0].s + 1} → String ${path[path.length - 1].s + 1}`;
+      const preferFlat = useFlats(state.root, state.quality);
+      seqBox.innerHTML = path.map((n, i) => `
+        <span class="path-step-pill" data-midi="${n.midi}" title="Click to play">
+          <span style="color:${n.tone.color}; font-weight:700;">${i + 1}.</span>
+          <span>S${n.s + 1}:f${n.fret}</span>
+          <span style="color:var(--text-muted);">${midiToName(n.midi, preferFlat)}(${n.tone.label})</span>
+        </span>
+      `).join('');
+      seqBox.querySelectorAll('.path-step-pill').forEach(p => {
+        p.addEventListener('click', () => playMidiNote(Number(p.getAttribute('data-midi')), 0.8, 0.25));
+      });
+    }
+
+    // Footer legend summary
+    document.getElementById('legend-summary').innerHTML =
+      `Root <span style="color:var(--c-root);">&bull;</span> 3rd <span style="color:var(--c-third);">&bull;</span> 5th <span style="color:var(--c-fifth);">&bull;</span> 7th <span style="color:var(--c-seventh);">&bull;</span> Ext <span style="color:var(--c-ninth);">&bull;</span>`;
+  }
+
+  function renderTransitionUI() {
+    const nameA = chordDisplayName(state.rootA, state.qualityA);
+    const nameB = chordDisplayName(state.rootB, state.qualityB);
+    const vl = analyzeVoiceLeading();
+
+    document.getElementById('transition-summary-badges').innerHTML = `
+      <span class="chord-badge chord-a">○ ${nameA} (From)</span>
+      <span style="font-size:14px; color:var(--text-muted);">&rarr;</span>
+      <span class="chord-badge chord-b">● ${nameB} (To)</span>
+      <span class="chord-badge chord-common">◎ ${vl.common.length} Common</span>
+    `;
+
+    // Union of roles present across A and B for dimming legend
+    const roleMap = new Map();
+    [...vl.tonesA, ...vl.tonesB].forEach(t => {
+      if (!roleMap.has(t.role)) roleMap.set(t.role, { ...t, noteName: ROLE_META[t.role].name });
+    });
+    renderDegreeLegend('transition-degree-legend', Array.from(roleMap.values()));
+
+    // Voice leading lists
+    const commonEl = document.getElementById('vl-common-list');
+    commonEl.innerHTML = vl.common.length
+      ? vl.common.map(c => `
+          <li class="vl-item">
+            <span><strong>${c.a.noteName}</strong> <span style="color:var(--text-muted);">(${c.a.label} in ${nameA} &rarr; ${c.b.label} in ${nameB})</span></span>
+            <span class="vl-tag common">hold</span>
+          </li>`).join('')
+      : `<li class="vl-item"><span class="helper-text">No common tones between ${nameA} and ${nameB}</span></li>`;
+
+    const halfEl = document.getElementById('vl-half-list');
+    halfEl.innerHTML = vl.halfSteps.length
+      ? vl.halfSteps.map(h => `
+          <li class="vl-item">
+            <span><strong>${h.a.noteName}</strong>(${h.a.label}) &rarr; <strong>${h.b.noteName}</strong>(${h.b.label})${(h.a.isGuide && h.b.isGuide) ? ' <span style="font-size:11px; color:#b45309; font-weight:600;">★ guide</span>' : ''}</span>
+            <span class="vl-tag half">${h.delta > 0 ? '+1' : '-1'} fret</span>
+          </li>`).join('')
+      : `<li class="vl-item"><span class="helper-text">No half-step resolutions</span></li>`;
+
+    const wholeEl = document.getElementById('vl-whole-list');
+    wholeEl.innerHTML = vl.wholeSteps.length
+      ? vl.wholeSteps.map(w => `
+          <li class="vl-item">
+            <span><strong>${w.a.noteName}</strong>(${w.a.label}) &rarr; <strong>${w.b.noteName}</strong>(${w.b.label})</span>
+            <span class="vl-tag whole">${w.delta > 0 ? '+2' : '-2'} frets</span>
+          </li>`).join('')
+      : `<li class="vl-item"><span class="helper-text">No remaining whole-step moves</span></li>`;
+
+    // Transition diagonal path readout
+    const tpSection = document.getElementById('transition-path-section');
+    const tpBox = document.getElementById('transition-path-box');
+    if (state.pathMode === 'off') {
+      tpSection.classList.add('hidden');
+    } else {
+      tpSection.classList.remove('hidden');
+      const { pathA, pathB } = buildTransitionPath();
+      document.getElementById('transition-path-info').textContent = `${pathA.length} notes on ${nameA} → ${pathB.length} notes on ${nameB}`;
+      const pillsA = pathA.map((n, i) => `
+        <span class="path-step-pill" data-midi="${n.midi}" style="border-color:#bfdbfe;">
+          <strong style="color:var(--t-a);">A${i+1}</strong> S${n.s+1}:f${n.fret} (${n.tone.noteName})
+        </span>`).join('');
+      const pillsB = pathB.map((n, i) => `
+        <span class="path-step-pill" data-midi="${n.midi}" style="border-color:#fed7aa;">
+          <strong style="color:var(--t-b);">B${i+1}</strong> S${n.s+1}:f${n.fret} (${n.tone.noteName})
+        </span>`).join('');
+      tpBox.innerHTML = pillsA + `<span style="font-weight:700; color:var(--text-muted);">&rarr;</span>` + pillsB;
+      tpBox.querySelectorAll('.path-step-pill').forEach(p => {
+        p.addEventListener('click', () => playMidiNote(Number(p.getAttribute('data-midi')), 0.8, 0.25));
+      });
+    }
+
+    document.getElementById('legend-summary').innerHTML =
+      `○ Chord A &middot; ● Chord B &middot; ◎ Common &middot; <span style="color:#d97706;">&rarr;</span> 1-fret &middot; <span style="color:#6366f1;">&#8674;</span> 2-fret`;
+  }
+
+  function syncImportanceButtons() {
+    document.querySelectorAll('#importance-presets .chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.preset === state.importancePreset);
+    });
+  }
+
+  function syncPathModeButtons() {
+    document.querySelectorAll('#path-mode-btns .chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.path === state.pathMode);
+    });
+    document.getElementById('path-subcontrols').style.opacity = state.pathMode === 'off' ? '0.45' : '1';
+  }
+
+  function renderAll() {
+    if (state.mode === 'single') {
+      document.getElementById('single-controls').classList.remove('hidden');
+      document.getElementById('transition-controls').classList.add('hidden');
+      document.getElementById('single-analysis').classList.remove('hidden');
+      document.getElementById('transition-analysis').classList.add('hidden');
+      renderSingleUI();
+    } else {
+      document.getElementById('single-controls').classList.add('hidden');
+      document.getElementById('transition-controls').classList.remove('hidden');
+      document.getElementById('single-analysis').classList.add('hidden');
+      document.getElementById('transition-analysis').classList.remove('hidden');
+      renderTransitionUI();
+    }
+    renderFretboard();
+  }
+
+  // =========================================================================
+  // INITIALIZATION & EVENT WIRING
+  // =========================================================================
+  function populateRootSelect(sel, initialVal) {
+    sel.innerHTML = '';
+    for (let i = 0; i < 12; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      const s = NOTES_SHARP[i], f = NOTES_FLAT[i];
+      opt.textContent = s === f ? s : `${s} / ${f}`;
+      if (i === initialVal) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+
+  function populateQualitySelect(sel, initialVal) {
+    sel.innerHTML = '';
+    CHORD_GROUPS.forEach(g => {
+      const og = document.createElement('optgroup');
+      og.label = g.group;
+      g.items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = `${item.suffix || 'maj'} — ${item.label}`;
+        if (item.id === initialVal) opt.selected = true;
+        og.appendChild(opt);
+      });
+      sel.appendChild(og);
+    });
+  }
+
+  function init() {
+    // 1. Root buttons (Single mode)
+    const rootBtnsWrap = document.getElementById('root-buttons');
+    const rootDisplay = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    rootDisplay.forEach((lbl, pc) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip root-btn' + (pc === state.root ? ' active' : '');
+      btn.textContent = lbl;
+      btn.dataset.pc = pc;
+      btn.addEventListener('click', () => {
+        state.root = pc;
+        state.manualAnchor = null;
+        rootBtnsWrap.querySelectorAll('.root-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.pc) === pc));
+        renderAll();
+      });
+      rootBtnsWrap.appendChild(btn);
+    });
+
+    // 2. Quality selects
+    const qSel = document.getElementById('quality-select');
+    populateQualitySelect(qSel, state.quality);
+    qSel.addEventListener('change', () => {
+      state.quality = qSel.value;
+      state.manualAnchor = null;
+      renderAll();
+    });
+
+    // 3. Transition selects
+    const rASel = document.getElementById('root-a-select');
+    const qASel = document.getElementById('quality-a-select');
+    const rBSel = document.getElementById('root-b-select');
+    const qBSel = document.getElementById('quality-b-select');
+    populateRootSelect(rASel, state.rootA);
+    populateQualitySelect(qASel, state.qualityA);
+    populateRootSelect(rBSel, state.rootB);
+    populateQualitySelect(qBSel, state.qualityB);
+
+    rASel.addEventListener('change', () => { state.rootA = Number(rASel.value); state.manualAnchor = null; renderAll(); });
+    qASel.addEventListener('change', () => { state.qualityA = qASel.value; state.manualAnchor = null; renderAll(); });
+    rBSel.addEventListener('change', () => { state.rootB = Number(rBSel.value); renderAll(); });
+    qBSel.addEventListener('change', () => { state.qualityB = qBSel.value; renderAll(); });
+
+    document.getElementById('swap-chords-btn').addEventListener('click', () => {
+      [state.rootA, state.rootB] = [state.rootB, state.rootA];
+      [state.qualityA, state.qualityB] = [state.qualityB, state.qualityA];
+      rASel.value = state.rootA; qASel.value = state.qualityA;
+      rBSel.value = state.rootB; qBSel.value = state.qualityB;
+      state.manualAnchor = null;
+      renderAll();
+    });
+
+    document.getElementById('vl-arrow-mode').addEventListener('change', (e) => {
+      state.vlArrowMode = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('transition-color-mode').addEventListener('change', (e) => {
+      state.transitionColor = e.target.value;
+      renderAll();
+    });
+
+    // 4. Progression presets
+    const presetRow = document.getElementById('progression-presets');
+    PROGRESSION_PRESETS.forEach(p => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.style.fontSize = '11.5px';
+      btn.style.padding = '3px 8px';
+      btn.textContent = p.name;
+      btn.addEventListener('click', () => {
+        state.rootA = p.rA; state.qualityA = p.qA;
+        state.rootB = p.rB; state.qualityB = p.qB;
+        rASel.value = p.rA; qASel.value = p.qA;
+        rBSel.value = p.rB; qBSel.value = p.qB;
+        state.manualAnchor = null;
+        renderAll();
+      });
+      presetRow.appendChild(btn);
+    });
+
+    // 5. Mode tabs
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        stopPlayback();
+        state.mode = tab.dataset.mode;
+        state.manualAnchor = null;
+        document.querySelectorAll('.mode-tab').forEach(t => {
+          const active = t.dataset.mode === state.mode;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', active);
+        });
+        renderAll();
+      });
+    });
+
+    // 6. Tone importance presets & dim controls
+    document.querySelectorAll('#importance-presets .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyImportancePreset(btn.dataset.preset);
+        syncImportanceButtons();
+        renderAll();
+      });
+    });
+
+    const dimSlider = document.getElementById('dim-opacity');
+    dimSlider.addEventListener('input', () => {
+      state.dimOpacity = Number(dimSlider.value) / 100;
+      document.getElementById('dim-opacity-val').textContent = `${dimSlider.value}%`;
+      renderFretboard();
+    });
+
+    document.getElementById('keep-altered-5').addEventListener('change', (e) => {
+      state.keepAltered5 = e.target.checked;
+      renderAll();
+    });
+
+    // 7. Diagonal Path controls
+    document.querySelectorAll('#path-mode-btns .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopPlayback();
+        state.pathMode = btn.dataset.path;
+        syncPathModeButtons();
+        renderAll();
+      });
+    });
+
+    const startFretSlider = document.getElementById('path-start-fret');
+    startFretSlider.addEventListener('input', () => {
+      state.pathStartFret = Number(startFretSlider.value);
+      state.manualAnchor = null;
+      document.getElementById('path-start-val').textContent = startFretSlider.value;
+      renderAll();
+    });
+
+    document.getElementById('dim-outside-path').addEventListener('change', (e) => {
+      state.dimOutsidePath = e.target.checked;
+      renderFretboard();
+    });
+
+    document.getElementById('reset-anchor-btn').addEventListener('click', () => {
+      state.manualAnchor = null;
+      renderAll();
+    });
+
+    // 8. Display & Audio controls
+    document.querySelectorAll('#label-mode-btns .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.labelMode = btn.dataset.label;
+        document.querySelectorAll('#label-mode-btns .chip').forEach(b => b.classList.toggle('active', b.dataset.label === state.labelMode));
+        renderFretboard();
+      });
+    });
+
+    document.getElementById('accidental-select').addEventListener('change', (e) => {
+      state.accidental = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('fret-count-select').addEventListener('change', (e) => {
+      state.fretCount = Number(e.target.value);
+      renderAll();
+    });
+
+    document.getElementById('tuning-select').addEventListener('change', (e) => {
+      state.tuning = e.target.value;
+      state.manualAnchor = null;
+      renderAll();
+    });
+
+    const bpmSlider = document.getElementById('bpm-slider');
+    bpmSlider.addEventListener('input', () => {
+      state.bpm = Number(bpmSlider.value);
+      document.getElementById('bpm-val').textContent = bpmSlider.value;
+    });
+
+    document.getElementById('play-btn').addEventListener('click', startPlayback);
+
+    syncPathModeButtons();
+    renderAll();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
