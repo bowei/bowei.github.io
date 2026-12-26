@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Piano Polyrhythm Explorer</title>
+<style>
+  :root {
+    --bg: #f9f9f8;
+    --surface: #ffffff;
+    --surface-subtle: #f4f4f2;
+    --border: #e5e5e3;
+    --border-strong: #d4d4d0;
+    --text: #1a1a1a;
+    --text-muted: #666662;
+    --text-faint: #999994;
+
+    --rh: #2563eb;
+    --rh-bg: #eff6ff;
+    --rh-border: #bfdbfe;
+
+    --lh: #0d9488;
+    --lh-bg: #f0fdfa;
+    --lh-border: #99f6e4;
+
+    --both: #6d28d9;
+    --both-bg: #f5f3ff;
+    --both-border: #ddd6fe;
+
+    --tight: #d97706;
+    --tight-text: #92400e;
+    --tight-bg: #fffbeb;
+    --tight-border: #fcd34d;
+
+    --playhead: #dc2626;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 36px 20px 64px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 24px;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: 13px;
+    color: var(--text-muted);
+    text-decoration: none;
+    margin-bottom: 10px;
+  }
+
+  .back-link:hover {
+    color: var(--text);
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 650;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+    color: #111;
+  }
+
+  .subtitle {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111;
+    margin: 0;
+  }
+
+  /* Controls */
+  .controls-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .ratio-group {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-rh { background: var(--rh); }
+  .dot-lh { background: var(--lh); }
+  .dot-both { background: var(--both); }
+  .dot-tight { background: var(--tight); }
+
+  input[type="number"] {
+    width: 78px;
+    padding: 7px 10px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: var(--mono);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    text-align: center;
+  }
+
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--rh);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--sans);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    user-select: none;
+  }
+
+  .btn:hover {
+    background: var(--surface-subtle);
+    border-color: #bbb;
+  }
+
+  .btn-primary {
+    background: #1a1a1a;
+    border-color: #1a1a1a;
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: #333;
+    border-color: #333;
+  }
+
+  .btn-primary.playing {
+    background: var(--playhead);
+    border-color: var(--playhead);
+  }
+
+  .btn-sm {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  .btn-toggle.active {
+    background: var(--surface-subtle);
+    border-color: #1a1a1a;
+    color: #111;
+    font-weight: 600;
+  }
+
+  .btn-toggle.muted {
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+
+  .swap-btn {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+
+  .slider-field {
+    flex: 1;
+    min-width: 190px;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: #1a1a1a;
+    cursor: pointer;
+  }
+
+  .slider-val {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    min-width: 86px;
+    text-align: right;
+  }
+
+  /* Presets */
+  .presets-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .presets-label {
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-right: 4px;
+  }
+
+  .preset-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .preset-btn:hover {
+    border-color: #bbb;
+    background: #ecece8;
+  }
+
+  .preset-btn.active {
+    background: #1a1a1a;
+    border-color: #1a1a1a;
+    color: #fff;
+  }
+
+  /* Audio bar */
+  .audio-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .audio-tempo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 220px;
+  }
+
+  .audio-tempo label {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .tempo-readout {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .audio-toggles {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* Stats strip */
+  .stats-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .stat-pill strong {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .stat-pill.stat-tight {
+    border-color: var(--tight-border);
+    background: var(--tight-bg);
+  }
+
+  .stat-pill.stat-tight strong {
+    color: var(--tight-text);
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Timeline SVG */
+  .timeline-wrap {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  #timeline-svg {
+    width: 100%;
+    min-width: 640px;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .note-node {
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+
+  .note-node:hover circle.note-circle {
+    stroke-width: 2.5;
+  }
+
+  .note-node.active-play circle.note-circle {
+    stroke: var(--playhead);
+    stroke-width: 3;
+    filter: drop-shadow(0 0 4px rgba(220, 38, 38, 0.45));
+  }
+
+  .inspector-bar {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 38px;
+  }
+
+  .inspector-bar code {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    background: #fff;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* Tabs */
+  .tabs {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 5px 11px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  /* Interleaved Sequence */
+  .seq-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.2;
+  }
+
+  .seq-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 0.08s, box-shadow 0.1s;
+  }
+
+  .seq-chip:hover {
+    transform: translateY(-1px);
+  }
+
+  .seq-chip.rh {
+    background: var(--rh-bg);
+    color: var(--rh);
+    border-color: var(--rh-border);
+  }
+
+  .seq-chip.lh {
+    background: var(--lh-bg);
+    color: var(--lh);
+    border-color: var(--lh-border);
+  }
+
+  .seq-chip.both {
+    background: var(--both-bg);
+    color: var(--both);
+    border-color: var(--both-border);
+  }
+
+  .seq-chip.active-play {
+    box-shadow: 0 0 0 2px var(--playhead);
+    transform: scale(1.06);
+  }
+
+  .seq-chip.inspected {
+    box-shadow: 0 0 0 2px #1a1a1a;
+  }
+
+  .tight-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px 3px 4px;
+    border-radius: 7px;
+    background: var(--tight-bg);
+    border: 1.5px solid var(--tight-border);
+  }
+
+  .tight-arrow {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--tight-text);
+  }
+
+  .tight-meta {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--tight-text);
+    padding-left: 2px;
+    white-space: nowrap;
+  }
+
+  /* Anchor-hand grouping */
+  .anchor-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .anchor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .anchor-row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-subtle);
+  }
+
+  .anchor-beat-label {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .anchor-beat-pos {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-faint);
+  }
+
+  .anchor-events {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pickup-badge {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--tight-text);
+    background: var(--tight-bg);
+    border: 1px dashed var(--tight-border);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* Table */
+  details.table-details summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #111;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  details.table-details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .summary-hint {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-faint);
+  }
+
+  .table-wrap {
+    margin-top: 12px;
+    overflow-x: auto;
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-family: var(--mono);
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-subtle);
+    text-align: left;
+    padding: 8px 10px;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr {
+    cursor: pointer;
+  }
+
+  tbody tr:hover {
+    background: #f5f5f3;
+  }
+
+  tbody tr.row-tight {
+    background: var(--tight-bg);
+  }
+
+  tbody tr.row-tight:hover {
+    background: #fef3c7;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--sans);
+  }
+
+  .badge-rh { background: var(--rh-bg); color: var(--rh); }
+  .badge-lh { background: var(--lh-bg); color: var(--lh); }
+  .badge-both { background: var(--both-bg); color: var(--both); }
+  .badge-tight { background: var(--tight-bg); color: var(--tight-text); border: 1px solid var(--tight-border); }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 12px 48px; }
+    .card { padding: 14px; }
+    .anchor-row { grid-template-columns: 1fr; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <a class="back-link" href="index.html">← Bowei's Tools</a>
+    <h1>Piano Polyrhythm Explorer</h1>
+    <p class="subtitle">Visualize note interleaving, close cross-hand pairs, and exact timing for any piano polyrhythm.</p>
+  </header>
+
+  <!-- Controls -->
+  <section class="card">
+    <div class="controls-grid">
+      <div class="ratio-group">
+        <div class="field">
+          <label for="rh-input"><span class="dot dot-rh"></span> Right Hand</label>
+          <input id="rh-input" type="number" min="1" max="64" value="3">
+        </div>
+        <button id="swap-btn" class="btn swap-btn" title="Swap Right and Left hands" aria-label="Swap Right and Left hands">↔</button>
+        <div class="field">
+          <label for="lh-input"><span class="dot dot-lh"></span> Left Hand</label>
+          <input id="lh-input" type="number" min="1" max="64" value="4">
+        </div>
+      </div>
+
+      <div class="field slider-field">
+        <label for="thresh-slider">
+          <span class="dot dot-tight"></span>
+          Close-note highlight threshold (% of faster hand's beat)
+        </label>
+        <div class="slider-row">
+          <input id="thresh-slider" type="range" min="5" max="50" step="1" value="30">
+          <span id="thresh-val" class="slider-val">30%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="presets-row" id="presets-row">
+      <span class="presets-label">Presets:</span>
+    </div>
+
+    <div class="audio-bar">
+      <button id="play-btn" class="btn btn-primary" title="Spacebar to play/stop">▶ Play</button>
+      <div class="audio-tempo">
+        <label for="cycle-slider">Cycle:</label>
+        <input id="cycle-slider" type="range" min="0.8" max="10" step="0.1" value="2.4">
+        <span id="tempo-readout" class="tempo-readout">2.4s</span>
+      </div>
+      <div class="audio-toggles">
+        <button id="loop-btn" class="btn btn-sm btn-toggle active" title="Loop cycle">Loop</button>
+        <button id="mute-rh-btn" class="btn btn-sm btn-toggle active" title="Toggle Right Hand audio">
+          <span class="dot dot-rh"></span> RH
+        </button>
+        <button id="mute-lh-btn" class="btn btn-sm btn-toggle active" title="Toggle Left Hand audio">
+          <span class="dot dot-lh"></span> LH
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats-strip" id="stats-strip"></div>
+
+  <!-- Timeline -->
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Proportional Timeline</h2>
+      <div class="legend">
+        <span class="legend-item"><span class="dot dot-rh"></span> Right Hand</span>
+        <span class="legend-item"><span class="dot dot-lh"></span> Left Hand</span>
+        <span class="legend-item"><span class="dot dot-both"></span> Exact Unison</span>
+        <span class="legend-item"><span class="dot dot-tight"></span> Close Pair (Flam)</span>
+      </div>
+    </div>
+    <div class="timeline-wrap">
+      <svg id="timeline-svg" viewBox="0 0 940 215" role="img" aria-label="Polyrhythm proportional timeline"></svg>
+    </div>
+    <div class="inspector-bar" id="inspector-bar">
+      <span>Hover or click any note on the timeline or sequence to inspect its exact position, nearest opposite-hand note, and gap.</span>
+    </div>
+  </section>
+
+  <!-- Sequence & Anchor Grouping -->
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Note Sequence &amp; Interleaving</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" id="tab-seq" role="tab" aria-selected="true">Interleaved Order</button>
+        <button class="tab-btn" id="tab-anchor" role="tab" aria-selected="false">Grouped by Beat</button>
+      </div>
+    </div>
+    <div id="view-seq">
+      <div class="seq-flow" id="seq-flow"></div>
+    </div>
+    <div id="view-anchor" style="display: none;">
+      <div class="anchor-controls">
+        <span>Anchor hand:</span>
+        <button class="btn btn-sm btn-toggle" id="anchor-lh-btn"><span class="dot dot-lh"></span> Left Hand</button>
+        <button class="btn btn-sm btn-toggle" id="anchor-rh-btn"><span class="dot dot-rh"></span> Right Hand</button>
+      </div>
+      <div class="anchor-list" id="anchor-list"></div>
+    </div>
+  </section>
+
+  <!-- Detailed Table -->
+  <section class="card">
+    <details class="table-details" id="table-details">
+      <summary>
+        <span>Exact Timing Table</span>
+        <span class="summary-hint">Click to expand / collapse</span>
+      </summary>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Event</th>
+              <th>Hand</th>
+              <th>Position</th>
+              <th>Tick</th>
+              <th>Gap to Next</th>
+              <th>Gap (ms)</th>
+              <th>Proximity</th>
+            </tr>
+          </thead>
+          <tbody id="event-table-body"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script>
+(() => {
+  // --- Presets ---
+  const PRESETS = [
+    [3, 4], [4, 3], [3, 2], [5, 4], [7, 4],
+    [11, 6], [20, 9], [21, 10], [22, 12]
+  ];
+
+  // --- State ---
+  const state = {
+    rh: 3,
+    lh: 4,
+    threshPct: 30,       // % of faster hand's interval
+    cycleSec: 2.4,
+    loop: true,
+    rhAudio: true,
+    lhAudio: true,
+    activeTab: 'seq',    // 'seq' | 'anchor'
+    anchorHand: 'auto',  // 'auto' | 'lh' | 'rh'
+    inspectedIdx: null,
+    isPlaying: false,
+    model: null
+  };
+
+  // --- DOM refs ---
+  const rhInput = document.getElementById('rh-input');
+  const lhInput = document.getElementById('lh-input');
+  const swapBtn = document.getElementById('swap-btn');
+  const threshSlider = document.getElementById('thresh-slider');
+  const threshVal = document.getElementById('thresh-val');
+  const presetsRow = document.getElementById('presets-row');
+  const playBtn = document.getElementById('play-btn');
+  const cycleSlider = document.getElementById('cycle-slider');
+  const tempoReadout = document.getElementById('tempo-readout');
+  const loopBtn = document.getElementById('loop-btn');
+  const muteRhBtn = document.getElementById('mute-rh-btn');
+  const muteLhBtn = document.getElementById('mute-lh-btn');
+  const statsStrip = document.getElementById('stats-strip');
+  const timelineSvg = document.getElementById('timeline-svg');
+  const inspectorBar = document.getElementById('inspector-bar');
+  const seqFlow = document.getElementById('seq-flow');
+  const anchorList = document.getElementById('anchor-list');
+  const tabSeq = document.getElementById('tab-seq');
+  const tabAnchor = document.getElementById('tab-anchor');
+  const viewSeq = document.getElementById('view-seq');
+  const viewAnchor = document.getElementById('view-anchor');
+  const anchorLhBtn = document.getElementById('anchor-lh-btn');
+  const anchorRhBtn = document.getElementById('anchor-rh-btn');
+  const eventTableBody = document.getElementById('event-table-body');
+
+  // --- Math helpers ---
+  function gcd(a, b) {
+    a = Math.abs(a);
+    b = Math.abs(b);
+    while (b !== 0) {
+      const t = b;
+      b = a % b;
+      a = t;
+    }
+    return a;
+  }
+
+  function lcm(a, b) {
+    return (a * b) / gcd(a, b);
+  }
+
+  function clampInt(val, min, max, fallback) {
+    const n = parseInt(val, 10);
+    if (Number.isNaN(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function formatMs(ms) {
+    return ms < 10 ? `${ms.toFixed(1)}ms` : `${Math.round(ms)}ms`;
+  }
+
+  // --- Core Polyrhythm Model ---
+  function buildModel(R, L, threshPct, cycleSec) {
+    const G = lcm(R, L);
+    const D = gcd(R, L);
+    const stepR = G / R;
+    const stepL = G / L;
+
+    const tickMap = new Map();
+    for (let i = 0; i < R; i++) {
+      const t = i * stepR;
+      tickMap.set(t, { tick: t, rhIndex: i + 1, lhIndex: null });
+    }
+    for (let j = 0; j < L; j++) {
+      const t = j * stepL;
+      if (tickMap.has(t)) {
+        tickMap.get(t).lhIndex = j + 1;
+      } else {
+        tickMap.set(t, { tick: t, rhIndex: null, lhIndex: j + 1 });
+      }
+    }
+
+    const events = Array.from(tickMap.values())
+      .sort((a, b) => a.tick - b.tick)
+      .map((ev, idx) => {
+        const hand = ev.rhIndex && ev.lhIndex ? 'both' : ev.rhIndex ? 'rh' : 'lh';
+        const label =
+          hand === 'both' ? `R${ev.rhIndex}+L${ev.lhIndex}` :
+          hand === 'rh' ? `R${ev.rhIndex}` : `L${ev.lhIndex}`;
+        const fracLabel =
+          hand === 'both' ? `${ev.rhIndex - 1}/${R}` :
+          hand === 'rh' ? `${ev.rhIndex - 1}/${R}` : `${ev.lhIndex - 1}/${L}`;
+        return {
+          idx,
+          tick: ev.tick,
+          pos: ev.tick / G,
+          rhIndex: ev.rhIndex,
+          lhIndex: ev.lhIndex,
+          hand,
+          label,
+          fracLabel,
+          gapTicks: 0,
+          gapFrac: 0,
+          gapMs: 0,
+          tightWithNext: false,
+          tightWithPrev: false
+        };
+      });
+
+    const fasterIntervalFrac = 1 / Math.max(R, L);
+    const thresholdFrac = (threshPct / 100) * fasterIntervalFrac;
+    const tightPairs = [];
+
+    for (let i = 0; i < events.length; i++) {
+      const curr = events[i];
+      const next = events[(i + 1) % events.length];
+      const gapTicks = i < events.length - 1 ? next.tick - curr.tick : G - curr.tick;
+      const gapFrac = gapTicks / G;
+      curr.gapTicks = gapTicks;
+      curr.gapFrac = gapFrac;
+      curr.gapMs = gapFrac * cycleSec * 1000;
+
+      const isCrossSingle =
+        (curr.hand === 'rh' && next.hand === 'lh') ||
+        (curr.hand === 'lh' && next.hand === 'rh');
+
+      if (isCrossSingle && gapFrac <= thresholdFrac + 1e-12) {
+        curr.tightWithNext = true;
+        next.tightWithPrev = true;
+        tightPairs.push({
+          firstIdx: curr.idx,
+          secondIdx: next.idx,
+          first: curr,
+          second: next,
+          order: curr.hand === 'rh' ? 'R→L' : 'L→R',
+          gapTicks,
+          gapFrac,
+          gapMs: curr.gapMs
+        });
+      }
+    }
+
+    // Nearest opposite-hand note (circular) for inspection
+    for (const ev of events) {
+      if (ev.hand === 'both') {
+        ev.nearestOther = { ev, distTicks: 0, distFrac: 0, distMs: 0, dir: 'unison' };
+        continue;
+      }
+      let best = null;
+      for (const other of events) {
+        const otherHasOpposite = ev.hand === 'rh' ? other.lhIndex !== null : other.rhIndex !== null;
+        if (!otherHasOpposite) continue;
+        let diff = other.tick - ev.tick;
+        if (diff > G / 2) diff -= G;
+        if (diff < -G / 2) diff += G;
+        const absDiff = Math.abs(diff);
+        if (!best || absDiff < best.distTicks) {
+          best = {
+            ev: other,
+            distTicks: absDiff,
+            distFrac: absDiff / G,
+            distMs: (absDiff / G) * cycleSec * 1000,
+            dir: diff === 0 ? 'unison' : diff > 0 ? 'after' : 'before'
+          };
+        }
+      }
+      ev.nearestOther = best;
+    }
+
+    return {
+      R, L, G, D,
+      fasterIntervalFrac,
+      thresholdFrac,
+      thresholdMs: thresholdFrac * cycleSec * 1000,
+      events,
+      tightPairs,
+      unisonCount: D
+    };
+  }
+
+  // --- URL Sync ---
+  function loadFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('r')) state.rh = clampInt(params.get('r'), 1, 64, 3);
+    if (params.has('l')) state.lh = clampInt(params.get('l'), 1, 64, 4);
+    if (params.has('t')) state.threshPct = clampInt(params.get('t'), 5, 50, 30);
+    rhInput.value = state.rh;
+    lhInput.value = state.lh;
+    threshSlider.value = state.threshPct;
+  }
+
+  function syncUrl() {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('r', state.rh);
+      url.searchParams.set('l', state.lh);
+      if (state.threshPct !== 30) {
+        url.searchParams.set('t', state.threshPct);
+      } else {
+        url.searchParams.delete('t');
+      }
+      window.history.replaceState({}, '', url);
+    } catch (_) {
+      // Ignore if file:// restricts replaceState
+    }
+  }
+
+  // --- Rendering ---
+  function renderPresets() {
+    presetsRow.innerHTML = '<span class="presets-label">Presets:</span>';
+    for (const [r, l] of PRESETS) {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn' + (state.rh === r && state.lh === l ? ' active' : '');
+      btn.textContent = `${r}:${l}`;
+      btn.addEventListener('click', () => {
+        state.rh = r;
+        state.lh = l;
+        rhInput.value = r;
+        lhInput.value = l;
+        state.inspectedIdx = null;
+        updateAll();
+        restartIfPlaying();
+      });
+      presetsRow.appendChild(btn);
+    }
+  }
+
+  function renderReadouts() {
+    const m = state.model;
+    threshVal.textContent = `${state.threshPct}% (≤${formatMs(m.thresholdMs)})`;
+
+    const rhBpm = Math.round((state.rh / state.cycleSec) * 60);
+    const lhBpm = Math.round((state.lh / state.cycleSec) * 60);
+    tempoReadout.textContent = `${state.cycleSec.toFixed(1)}s · RH ${rhBpm} / LH ${lhBpm} BPM`;
+  }
+
+  function renderStats() {
+    const m = state.model;
+    const reduced = m.D > 1 ? ` (=${m.R / m.D}:${m.L / m.D} × ${m.D})` : '';
+    statsStrip.innerHTML = `
+      <div class="stat-pill"><span>Ratio</span><strong>${m.R}:${m.L}</strong>${reduced ? `<span>${reduced}</span>` : ''}</div>
+      <div class="stat-pill"><span>Common Grid</span><strong>${m.G} ticks</strong></div>
+      <div class="stat-pill"><span>Total Strikes</span><strong>${m.events.length}</strong></div>
+      <div class="stat-pill"><span>Exact Unisons</span><strong>${m.unisonCount}</strong></div>
+      <div class="stat-pill stat-tight"><span>Close Pairs</span><strong>${m.tightPairs.length}</strong></div>
+    `;
+  }
+
+  const SVG_W = 940;
+  const SVG_PAD_L = 78;
+  const SVG_PAD_R = 28;
+
+  function renderTimeline() {
+    const m = state.model;
+    const W = SVG_W;
+    const H = 215;
+    const padL = SVG_PAD_L;
+    const padR = SVG_PAD_R;
+    const trackW = W - padL - padR;
+    const yRH = 74;
+    const yMid = 112;
+    const yLH = 150;
+
+    const xOf = (pos) => padL + pos * trackW;
+
+    const parts = [];
+
+    // Track labels
+    parts.push(`<text x="8" y="${yRH + 4}" font-size="12" font-weight="600" fill="#2563eb" font-family="var(--sans)">RH (${m.R})</text>`);
+    parts.push(`<text x="8" y="${yLH + 4}" font-size="12" font-weight="600" fill="#0d9488" font-family="var(--sans)">LH (${m.L})</text>`);
+
+    // Track baselines
+    parts.push(`<line x1="${padL}" y1="${yRH}" x2="${padL + trackW}" y2="${yRH}" stroke="#e5e5e3" stroke-width="1.5"/>`);
+    parts.push(`<line x1="${padL}" y1="${yLH}" x2="${padL + trackW}" y2="${yLH}" stroke="#e5e5e3" stroke-width="1.5"/>`);
+    parts.push(`<line x1="${padL}" y1="${yMid}" x2="${padL + trackW}" y2="${yMid}" stroke="#ecece8" stroke-width="1" stroke-dasharray="3 3"/>`);
+
+    // End-of-cycle boundary marker (t = 1.0)
+    const xEnd = xOf(1);
+    parts.push(`<line x1="${xEnd}" y1="42" x2="${xEnd}" y2="180" stroke="#d4d4d0" stroke-width="1" stroke-dasharray="4 3"/>`);
+    parts.push(`<text x="${xEnd}" y="198" text-anchor="middle" font-size="10.5" fill="#999994" font-family="var(--mono)">1</text>`);
+
+    // Subtle quarter / subcycle ticks on axis
+    const subDivs = m.D > 1 ? m.D : 4;
+    for (let s = 0; s < subDivs; s++) {
+      const pos = s / subDivs;
+      const x = xOf(pos);
+      if (s > 0) {
+        parts.push(`<line x1="${x}" y1="48" x2="${x}" y2="176" stroke="${m.D > 1 ? '#ddd6fe' : '#f0f0ec'}" stroke-width="1"/>`);
+      }
+      const lbl = s === 0 ? '0' : `${s}/${subDivs}`;
+      parts.push(`<text x="${x}" y="198" text-anchor="middle" font-size="10.5" fill="#999994" font-family="var(--mono)">${lbl}</text>`);
+    }
+
+    // Highlight bands for tight pairs
+    for (const tp of m.tightPairs) {
+      const x1 = xOf(tp.first.pos);
+      const x2 = xOf(tp.second.pos);
+      const bx = Math.min(x1, x2) - 7;
+      const bw = Math.max(14, Math.abs(x2 - x1) + 14);
+      const midX = (x1 + x2) / 2;
+
+      parts.push(`<rect x="${bx}" y="38" width="${bw}" height="142" rx="6" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2" opacity="0.92"/>`);
+      // Diagonal connector between the two tight notes
+      const y1 = tp.first.hand === 'rh' ? yRH : yLH;
+      const y2 = tp.second.hand === 'rh' ? yRH : yLH;
+      parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d97706" stroke-width="1.6" stroke-dasharray="3 2"/>`);
+      // Direction tag at top
+      parts.push(`<text x="${midX}" y="31" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e" font-family="var(--mono)">${tp.order}</text>`);
+    }
+
+    // Exact unison vertical connectors
+    for (const ev of m.events) {
+      if (ev.hand === 'both') {
+        const x = xOf(ev.pos);
+        parts.push(`<line x1="${x}" y1="${yRH}" x2="${x}" y2="${yLH}" stroke="#8b5cf6" stroke-width="2.2" opacity="0.7"/>`);
+      }
+    }
+
+    // Determine note circle sizing based on density
+    const maxNotes = Math.max(m.R, m.L);
+    const radius = maxNotes > 28 ? 6.5 : maxNotes > 18 ? 8.5 : 11;
+    const showNum = maxNotes <= 26;
+    const fontSize = maxNotes > 18 ? 8.5 : 10;
+
+    // Render notes
+    for (const ev of m.events) {
+      const x = xOf(ev.pos);
+      const isInspected = state.inspectedIdx === ev.idx;
+
+      if (ev.rhIndex !== null) {
+        const fill = ev.hand === 'both' ? '#6d28d9' : '#2563eb';
+        const stroke = isInspected ? '#111' : (ev.tightWithNext || ev.tightWithPrev ? '#d97706' : '#fff');
+        const sw = isInspected ? 2.5 : 1.6;
+        parts.push(`
+          <g class="note-node" data-idx="${ev.idx}" data-hand="rh">
+            <circle class="note-circle" cx="${x}" cy="${yRH}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+            ${showNum ? `<text x="${x}" y="${yRH + 3.2}" text-anchor="middle" font-size="${fontSize}" font-weight="600" fill="#fff" font-family="var(--mono)">${ev.rhIndex}</text>` : ''}
+          </g>
+        `);
+      }
+
+      if (ev.lhIndex !== null) {
+        const fill = ev.hand === 'both' ? '#6d28d9' : '#0d9488';
+        const stroke = isInspected ? '#111' : (ev.tightWithNext || ev.tightWithPrev ? '#d97706' : '#fff');
+        const sw = isInspected ? 2.5 : 1.6;
+        parts.push(`
+          <g class="note-node" data-idx="${ev.idx}" data-hand="lh">
+            <circle class="note-circle" cx="${x}" cy="${yLH}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+            ${showNum ? `<text x="${x}" y="${yLH + 3.2}" text-anchor="middle" font-size="${fontSize}" font-weight="600" fill="#fff" font-family="var(--mono)">${ev.lhIndex}</text>` : ''}
+          </g>
+        `);
+      }
+    }
+
+    // Playhead line (hidden when stopped)
+    parts.push(`<line id="playhead-line" x1="${padL}" y1="24" x2="${padL}" y2="188" stroke="#dc2626" stroke-width="2" visibility="hidden"/>`);
+
+    timelineSvg.innerHTML = parts.join('');
+
+    // Attach hover & click handlers
+    timelineSvg.querySelectorAll('.note-node').forEach((node) => {
+      const idx = parseInt(node.dataset.idx, 10);
+      node.addEventListener('mouseenter', () => showInspector(idx));
+      node.addEventListener('click', () => {
+        state.inspectedIdx = idx;
+        showInspector(idx);
+        playSingleEvent(state.model.events[idx]);
+        highlightInspected();
+      });
+    });
+  }
+
+  function showInspector(idx) {
+    const m = state.model;
+    const ev = m.events[idx];
+    if (!ev) return;
+
+    const handName = ev.hand === 'both' ? 'Both hands (unison)' : ev.hand === 'rh' ? 'Right Hand' : 'Left Hand';
+    const pct = (ev.pos * 100).toFixed(1) + '%';
+    const near = ev.nearestOther;
+    let nearText = '';
+    if (near) {
+      if (near.dir === 'unison') {
+        nearText = `Exact unison at beat position <code>${ev.fracLabel}</code>`;
+      } else {
+        const rel = near.dir === 'after' ? 'before' : 'after';
+        nearText = `Nearest opposite-hand note: <code>${near.ev.label}</code> (${formatMs(near.distMs)} / ${near.distTicks}/${m.G} ticks ${rel})`;
+      }
+    }
+
+    inspectorBar.innerHTML = `
+      <div>
+        <strong>${ev.label}</strong> (${handName}) ·
+        pos <code>${ev.fracLabel}</code> (<code>${pct}</code>, tick <code>${ev.tick}/${m.G}</code>) ·
+        gap to next: <code>${ev.gapTicks}/${m.G}</code> (<code>${formatMs(ev.gapMs)}</code>)
+      </div>
+      <div>${nearText}</div>
+    `;
+  }
+
+  function highlightInspected() {
+    document.querySelectorAll('.seq-chip.inspected').forEach((el) => el.classList.remove('inspected'));
+    if (state.inspectedIdx !== null) {
+      document.querySelectorAll(`.seq-chip[data-idx="${state.inspectedIdx}"]`).forEach((el) => {
+        el.classList.add('inspected');
+      });
+    }
+  }
+
+  function makeChip(ev) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `seq-chip ${ev.hand}`;
+    btn.dataset.idx = ev.idx;
+    btn.textContent = ev.label;
+    btn.addEventListener('mouseenter', () => showInspector(ev.idx));
+    btn.addEventListener('click', () => {
+      state.inspectedIdx = ev.idx;
+      showInspector(ev.idx);
+      playSingleEvent(ev);
+      highlightInspected();
+    });
+    return btn;
+  }
+
+  function renderSequence() {
+    const m = state.model;
+    seqFlow.innerHTML = '';
+
+    let i = 0;
+    while (i < m.events.length) {
+      const ev = m.events[i];
+      if (ev.tightWithNext && i + 1 < m.events.length) {
+        const nextEv = m.events[i + 1];
+        const group = document.createElement('span');
+        group.className = 'tight-group';
+        group.title = `Close pair: ${ev.label} then ${nextEv.label} (gap: ${ev.gapTicks}/${m.G} ticks, ${formatMs(ev.gapMs)})`;
+        group.appendChild(makeChip(ev));
+
+        const arrow = document.createElement('span');
+        arrow.className = 'tight-arrow';
+        arrow.textContent = '→';
+        group.appendChild(arrow);
+
+        group.appendChild(makeChip(nextEv));
+
+        const meta = document.createElement('span');
+        meta.className = 'tight-meta';
+        meta.textContent = formatMs(ev.gapMs);
+        group.appendChild(meta);
+
+        seqFlow.appendChild(group);
+        i += 2;
+      } else {
+        seqFlow.appendChild(makeChip(ev));
+        i += 1;
+      }
+    }
+  }
+
+  function getEffectiveAnchorHand() {
+    if (state.anchorHand === 'lh' || state.anchorHand === 'rh') return state.anchorHand;
+    return state.lh <= state.rh ? 'lh' : 'rh';
+  }
+
+  function renderAnchorView() {
+    const m = state.model;
+    const anchor = getEffectiveAnchorHand();
+    anchorLhBtn.classList.toggle('active', anchor === 'lh');
+    anchorRhBtn.classList.toggle('active', anchor === 'rh');
+
+    const anchorCount = anchor === 'lh' ? m.L : m.R;
+    const anchorStep = m.G / anchorCount;
+
+    anchorList.innerHTML = '';
+
+    for (let b = 0; b < anchorCount; b++) {
+      const startTick = b * anchorStep;
+      const endTick = (b + 1) * anchorStep;
+      const beatEvents = m.events.filter((ev) => ev.tick >= startTick && ev.tick < endTick);
+
+      const row = document.createElement('div');
+      row.className = 'anchor-row';
+
+      const labelCol = document.createElement('div');
+      labelCol.className = 'anchor-beat-label';
+      const beatName = anchor === 'lh' ? `L${b + 1}` : `R${b + 1}`;
+      const color = anchor === 'lh' ? 'var(--lh)' : 'var(--rh)';
+      labelCol.innerHTML = `
+        <span style="color:${color}">${beatName}</span>
+        <span class="anchor-beat-pos">${b}/${anchorCount} (${Math.round((b / anchorCount) * 100)}%)</span>
+      `;
+
+      const evCol = document.createElement('div');
+      evCol.className = 'anchor-events';
+
+      let i = 0;
+      while (i < beatEvents.length) {
+        const ev = beatEvents[i];
+        const nextInBeat = beatEvents[i + 1];
+
+        if (ev.tightWithNext && nextInBeat) {
+          const group = document.createElement('span');
+          group.className = 'tight-group';
+          group.appendChild(makeChip(ev));
+          const arrow = document.createElement('span');
+          arrow.className = 'tight-arrow';
+          arrow.textContent = '→';
+          group.appendChild(arrow);
+          group.appendChild(makeChip(nextInBeat));
+          const meta = document.createElement('span');
+          meta.className = 'tight-meta';
+          meta.textContent = formatMs(ev.gapMs);
+          group.appendChild(meta);
+          evCol.appendChild(group);
+          i += 2;
+        } else {
+          evCol.appendChild(makeChip(ev));
+          // If the last event in this beat is tight with the NEXT beat's anchor note
+          if (ev.tightWithNext && !nextInBeat) {
+            const nextGlobal = m.events[(ev.idx + 1) % m.events.length];
+            const badge = document.createElement('span');
+            badge.className = 'pickup-badge';
+            badge.textContent = `tight → ${nextGlobal.label} (${formatMs(ev.gapMs)})`;
+            evCol.appendChild(badge);
+          }
+          i += 1;
+        }
+      }
+
+      row.appendChild(labelCol);
+      row.appendChild(evCol);
+      anchorList.appendChild(row);
+    }
+  }
+
+  function renderTable() {
+    const m = state.model;
+    const rows = m.events.map((ev, i) => {
+      const handBadge =
+        ev.hand === 'both' ? '<span class="badge badge-both">Both</span>' :
+        ev.hand === 'rh' ? '<span class="badge badge-rh">RH</span>' :
+        '<span class="badge badge-lh">LH</span>';
+
+      let prox = '';
+      if (ev.hand === 'both') {
+        prox = '<span class="badge badge-both">Unison</span>';
+      } else if (ev.tightWithNext) {
+        const nextEv = m.events[(i + 1) % m.events.length];
+        prox = `<span class="badge badge-tight">Tight → ${nextEv.label}</span>`;
+      } else if (ev.tightWithPrev) {
+        prox = `<span class="badge badge-tight">← Tight</span>`;
+      }
+
+      const rowClass = ev.tightWithNext || ev.tightWithPrev ? 'row-tight' : '';
+      return `
+        <tr class="${rowClass}" data-idx="${ev.idx}">
+          <td>${i + 1}</td>
+          <td><strong>${ev.label}</strong></td>
+          <td>${handBadge}</td>
+          <td>${ev.fracLabel} (${(ev.pos * 100).toFixed(1)}%)</td>
+          <td>${ev.tick}/${m.G}</td>
+          <td>${ev.gapTicks}/${m.G} (${(ev.gapFrac * 100).toFixed(1)}%)</td>
+          <td>${formatMs(ev.gapMs)}</td>
+          <td>${prox}</td>
+        </tr>
+      `;
+    });
+
+    eventTableBody.innerHTML = rows.join('');
+    eventTableBody.querySelectorAll('tr').forEach((tr) => {
+      const idx = parseInt(tr.dataset.idx, 10);
+      tr.addEventListener('click', () => {
+        state.inspectedIdx = idx;
+        showInspector(idx);
+        playSingleEvent(state.model.events[idx]);
+        highlightInspected();
+      });
+    });
+  }
+
+  function updateAll() {
+    state.model = buildModel(state.rh, state.lh, state.threshPct, state.cycleSec);
+    syncUrl();
+    renderPresets();
+    renderReadouts();
+    renderStats();
+    renderTimeline();
+    renderSequence();
+    renderAnchorView();
+    renderTable();
+    highlightInspected();
+    if (state.inspectedIdx !== null && state.inspectedIdx < state.model.events.length) {
+      showInspector(state.inspectedIdx);
+    }
+  }
+
+  // --- Web Audio API Scheduler ---
+  let audioCtx = null;
+  let schedulerTimer = null;
+  let rafId = null;
+  let cycleStartTime = 0;
+  let nextEventIdx = 0;
+  let currentCycleIndex = 0;
+  let lastActiveChipIdx = -1;
+
+  async function ensureAudio() {
+    if (!audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx();
+    }
+    if (audioCtx.state === 'suspended') {
+      await audioCtx.resume();
+    }
+  }
+
+  function getAudibleTime() {
+    if (!audioCtx) return 0;
+    if (typeof audioCtx.getOutputTimestamp === 'function') {
+      const ts = audioCtx.getOutputTimestamp();
+      if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
+        const estimated = ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+        return Math.min(audioCtx.currentTime, estimated);
+      }
+    }
+    const latency = (audioCtx.outputLatency || 0) + (audioCtx.baseLatency || 0);
+    return Math.max(0, audioCtx.currentTime - latency);
+  }
+
+  function triggerTone(time, freq, gainPeak, duration) {
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, time);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, time);
+
+    const g2 = audioCtx.createGain();
+    g2.gain.setValueAtTime(0.18, time);
+
+    osc1.connect(gain);
+    osc2.connect(g2);
+    g2.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(gainPeak, time + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    osc1.start(time);
+    osc2.start(time);
+    osc1.stop(time + duration + 0.02);
+    osc2.stop(time + duration + 0.02);
+  }
+
+  function scheduleEventAudio(ev, time) {
+    const isDownbeat = ev.tick === 0;
+    if (ev.rhIndex !== null && state.rhAudio) {
+      triggerTone(time, isDownbeat ? 659.25 : 587.33, isDownbeat ? 0.24 : 0.17, 0.16);
+    }
+    if (ev.lhIndex !== null && state.lhAudio) {
+      triggerTone(time, isDownbeat ? 220.00 : 196.00, isDownbeat ? 0.28 : 0.21, 0.22);
+    }
+  }
+
+  function playSingleEvent(ev) {
+    if (!ev) return;
+    ensureAudio().then(() => {
+      scheduleEventAudio(ev, audioCtx.currentTime + 0.01);
+    });
+  }
+
+  function schedulerTick() {
+    if (!state.isPlaying) return;
+    const m = state.model;
+    const lookahead = 0.14;
+    const now = audioCtx.currentTime;
+
+    while (true) {
+      if (nextEventIdx >= m.events.length) {
+        if (!state.loop) {
+          // Wait until audible output reaches the end of the cycle
+          const cycleEnd = cycleStartTime + (currentCycleIndex + 1) * state.cycleSec;
+          if (getAudibleTime() >= cycleEnd) {
+            stopPlayback();
+          }
+          break;
+        }
+        nextEventIdx = 0;
+        currentCycleIndex += 1;
+      }
+
+      const ev = m.events[nextEventIdx];
+      const evTime = cycleStartTime + currentCycleIndex * state.cycleSec + ev.pos * state.cycleSec;
+
+      if (evTime > now + lookahead) break;
+      if (evTime >= now - 0.05) {
+        scheduleEventAudio(ev, Math.max(now, evTime));
+      }
+      nextEventIdx += 1;
+    }
+  }
+
+  function setActiveEventHighlight(activeIdx) {
+    if (activeIdx === lastActiveChipIdx) return;
+    document.querySelectorAll('.seq-chip.active-play, .note-node.active-play').forEach((el) => {
+      el.classList.remove('active-play');
+    });
+    if (activeIdx >= 0) {
+      document.querySelectorAll(`.seq-chip[data-idx="${activeIdx}"], .note-node[data-idx="${activeIdx}"]`).forEach((el) => {
+        el.classList.add('active-play');
+      });
+    }
+    lastActiveChipIdx = activeIdx;
+  }
+
+  function animatePlayhead() {
+    if (!state.isPlaying) return;
+    const line = document.getElementById('playhead-line');
+    const audibleNow = getAudibleTime();
+    const elapsed = audibleNow - cycleStartTime;
+
+    if (!state.loop && elapsed >= state.cycleSec) {
+      stopPlayback();
+      return;
+    }
+
+    if (elapsed < 0) {
+      if (line) {
+        line.setAttribute('x1', SVG_PAD_L);
+        line.setAttribute('x2', SVG_PAD_L);
+        line.setAttribute('visibility', 'visible');
+      }
+      setActiveEventHighlight(-1);
+      rafId = requestAnimationFrame(animatePlayhead);
+      return;
+    }
+
+    const pos = (elapsed % state.cycleSec) / state.cycleSec;
+    if (line) {
+      const x = SVG_PAD_L + pos * (SVG_W - SVG_PAD_L - SVG_PAD_R);
+      line.setAttribute('x1', x);
+      line.setAttribute('x2', x);
+      line.setAttribute('visibility', 'visible');
+    }
+
+    // Highlight active event chip & timeline note
+    const evs = state.model.events;
+    let activeIdx = 0;
+    for (let i = evs.length - 1; i >= 0; i--) {
+      if (evs[i].pos <= pos + 0.002) {
+        activeIdx = i;
+        break;
+      }
+    }
+    setActiveEventHighlight(activeIdx);
+
+    rafId = requestAnimationFrame(animatePlayhead);
+  }
+
+  async function startPlayback() {
+    await ensureAudio();
+    if (state.isPlaying) return;
+    state.isPlaying = true;
+    cycleStartTime = audioCtx.currentTime + 0.05;
+    nextEventIdx = 0;
+    currentCycleIndex = 0;
+    lastActiveChipIdx = -1;
+
+    playBtn.textContent = '■ Stop';
+    playBtn.classList.add('playing');
+
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 35);
+    rafId = requestAnimationFrame(animatePlayhead);
+  }
+
+  function stopPlayback() {
+    state.isPlaying = false;
+    if (schedulerTimer) {
+      clearInterval(schedulerTimer);
+      schedulerTimer = null;
+    }
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    playBtn.textContent = '▶ Play';
+    playBtn.classList.remove('playing');
+
+    const line = document.getElementById('playhead-line');
+    if (line) line.setAttribute('visibility', 'hidden');
+    setActiveEventHighlight(-1);
+  }
+
+  function restartIfPlaying() {
+    if (state.isPlaying) {
+      stopPlayback();
+      startPlayback();
+    }
+  }
+
+  // --- Event Listeners ---
+  rhInput.addEventListener('input', () => {
+    const val = clampInt(rhInput.value, 1, 64, state.rh);
+    if (val !== state.rh) {
+      state.rh = val;
+      state.inspectedIdx = null;
+      updateAll();
+      restartIfPlaying();
+    }
+  });
+
+  lhInput.addEventListener('input', () => {
+    const val = clampInt(lhInput.value, 1, 64, state.lh);
+    if (val !== state.lh) {
+      state.lh = val;
+      state.inspectedIdx = null;
+      updateAll();
+      restartIfPlaying();
+    }
+  });
+
+  rhInput.addEventListener('blur', () => { rhInput.value = state.rh; });
+  lhInput.addEventListener('blur', () => { lhInput.value = state.lh; });
+
+  swapBtn.addEventListener('click', () => {
+    const tmp = state.rh;
+    state.rh = state.lh;
+    state.lh = tmp;
+    rhInput.value = state.rh;
+    lhInput.value = state.lh;
+    state.inspectedIdx = null;
+    updateAll();
+    restartIfPlaying();
+  });
+
+  threshSlider.addEventListener('input', () => {
+    state.threshPct = parseInt(threshSlider.value, 10);
+    updateAll();
+  });
+
+  cycleSlider.addEventListener('input', () => {
+    state.cycleSec = parseFloat(cycleSlider.value);
+    updateAll();
+    restartIfPlaying();
+  });
+
+  playBtn.addEventListener('click', () => {
+    if (state.isPlaying) stopPlayback();
+    else startPlayback();
+  });
+
+  loopBtn.addEventListener('click', () => {
+    state.loop = !state.loop;
+    loopBtn.classList.toggle('active', state.loop);
+  });
+
+  muteRhBtn.addEventListener('click', () => {
+    state.rhAudio = !state.rhAudio;
+    muteRhBtn.classList.toggle('active', state.rhAudio);
+    muteRhBtn.classList.toggle('muted', !state.rhAudio);
+  });
+
+  muteLhBtn.addEventListener('click', () => {
+    state.lhAudio = !state.lhAudio;
+    muteLhBtn.classList.toggle('active', state.lhAudio);
+    muteLhBtn.classList.toggle('muted', !state.lhAudio);
+  });
+
+  tabSeq.addEventListener('click', () => {
+    state.activeTab = 'seq';
+    tabSeq.classList.add('active');
+    tabSeq.setAttribute('aria-selected', 'true');
+    tabAnchor.classList.remove('active');
+    tabAnchor.setAttribute('aria-selected', 'false');
+    viewSeq.style.display = '';
+    viewAnchor.style.display = 'none';
+  });
+
+  tabAnchor.addEventListener('click', () => {
+    state.activeTab = 'anchor';
+    tabAnchor.classList.add('active');
+    tabAnchor.setAttribute('aria-selected', 'true');
+    tabSeq.classList.remove('active');
+    tabSeq.setAttribute('aria-selected', 'false');
+    viewSeq.style.display = 'none';
+    viewAnchor.style.display = '';
+  });
+
+  anchorLhBtn.addEventListener('click', () => {
+    state.anchorHand = 'lh';
+    renderAnchorView();
+  });
+
+  anchorRhBtn.addEventListener('click', () => {
+    state.anchorHand = 'rh';
+    renderAnchorView();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+      e.preventDefault();
+      if (state.isPlaying) stopPlayback();
+      else startPlayback();
+    }
+  });
+
+  // --- Init ---
+  loadFromUrl();
+  updateAll();
+})();
+</script>
+</body>
+</html>
